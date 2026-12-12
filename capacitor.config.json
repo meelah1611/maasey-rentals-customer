@@ -1,0 +1,15 @@
+{
+  "appId": "com.maasey.rentals.customer",
+  "appName": "MaaSeY RenTals",
+  "webDir": "www",
+  "server": {
+    "url": "https://meelah1611.github.io/maasey-rentals-customer/www/index.html",
+    "cleartext": true,
+    "allowNavigation": [
+      "meelah1611.github.io",
+      "*.github.io",
+      "*.googleapis.com",
+      "*.firebaseapp.com"
+    ]
+  }
+}
