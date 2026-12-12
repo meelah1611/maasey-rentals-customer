@@ -82,6 +82,8 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .empty { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13px; }
     .kyc-thumb { width: 100%; max-height: 120px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; }
+    .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .info-row:last-child { border-bottom: none; }
     @keyframes sheetUp {
       from { transform: translateY(28px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
@@ -132,10 +134,11 @@
   </header>
 
   <div class="container">
+    <!-- TAB 1: BROWSE & SELECT DATES -->
     <div id="tab-browse" class="section active">
       <div id="kycGateBanner" class="card accent-pending" style="display:none;cursor:pointer;" onclick="switchTab('account', document.querySelectorAll('.nav-item')[2])">
-        <div style="font-size:13px;font-weight:700;color:var(--gold);" id="kycGateTitle">KYC Verification Required</div>
-        <div class="meta" style="margin-top:4px;" id="kycGateText">Submit your ID, Driving License, and Selfie in Account. Only verified users can book.</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gold);" id="kycGateTitle">Sign In &amp; Verify KYC to Book</div>
+        <div class="meta" style="margin-top:4px;" id="kycGateText">Sign in or sign up in Account and complete KYC verification. Only verified users can book.</div>
       </div>
 
       <div class="card" style="border-color:rgba(234,179,8,0.35);">
@@ -160,6 +163,7 @@
       <div id="bikesList"></div>
     </div>
 
+    <!-- TAB 2: MY BOOKINGS -->
     <div id="tab-bookings" class="section">
       <div class="section-header">
         <div class="section-title">My Bookings</div>
@@ -168,40 +172,103 @@
       <div id="bookingsList"></div>
     </div>
 
+    <!-- TAB 3: ACCOUNT (SIGN IN / SIGN UP -> PROFILE & PASSWORD) -->
     <div id="tab-account" class="section">
-      <div class="section-header">
-        <div class="section-title">Customer Profile &amp; Verification</div>
+      <!-- AUTH VIEW (shown when signed out) -->
+      <div id="accountAuthView">
+        <div class="section-header">
+          <div class="section-title">Customer Account</div>
+        </div>
+        <div class="card">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <button type="button" id="btnShowSignIn" class="btn btn-primary" onclick="setAuthMode('signin')">Sign In</button>
+            <button type="button" id="btnShowSignUp" class="btn btn-secondary" onclick="setAuthMode('signup')">Sign Up</button>
+          </div>
+
+          <!-- SIGN IN FORM -->
+          <div id="signInForm">
+            <div class="form-group"><label>Mobile / Viber Number</label><input type="tel" id="siPhone" placeholder="7XXXXXX" /></div>
+            <div class="form-group"><label>Password</label><input type="password" id="siPassword" placeholder="Enter your password" /></div>
+            <button type="button" id="btnSignInSubmit" class="btn btn-primary btn-block" onclick="handleSignIn()">Sign In</button>
+          </div>
+
+          <!-- SIGN UP FORM -->
+          <div id="signUpForm" style="display:none;">
+            <div class="form-group"><label>Full Name</label><input type="text" id="suName" placeholder="Your Full Name" /></div>
+            <div class="form-group"><label>Mobile / Viber Number</label><input type="tel" id="suPhone" placeholder="7XXXXXX" /></div>
+            <div class="row-2">
+              <div class="form-group"><label>Create Password</label><input type="password" id="suPassword" placeholder="Min 4 chars" /></div>
+              <div class="form-group"><label>Confirm Password</label><input type="password" id="suPasswordConfirm" placeholder="Repeat password" /></div>
+            </div>
+            <button type="button" id="btnSignUpSubmit" class="btn btn-primary btn-block" onclick="handleSignUp()">Create Account &amp; Sign Up</button>
+          </div>
+        </div>
       </div>
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <span style="font-weight:700;">Verification Status</span>
-          <span id="kycBadge" class="badge badge-pending">Not Submitted</span>
+
+      <!-- PROFILE VIEW (shown once signed in or signed up) -->
+      <div id="accountProfileView" style="display:none;">
+        <div class="section-header">
+          <div class="section-title">My Profile</div>
+          <button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="handleSignOut()">Sign Out</button>
         </div>
-        <div class="form-group"><label>Full Name</label><input type="text" id="accName" placeholder="Your Full Name" /></div>
-        <div class="row-2">
-          <div class="form-group"><label>Mobile / Viber</label><input type="tel" id="accPhone" placeholder="7XXXXXX" /></div>
-          <div class="form-group"><label>ID Card / Passport No.</label><input type="text" id="accIdNo" placeholder="AXXXXXX" /></div>
+
+        <!-- USER INFORMATION SUMMARY -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-weight:700;color:var(--gold);">User Information</span>
+            <span id="kycBadge" class="badge badge-pending">Not Submitted</span>
+          </div>
+          <div class="info-row"><span style="color:var(--muted);">Full Name</span><b id="profViewName">-</b></div>
+          <div class="info-row"><span style="color:var(--muted);">Mobile / Viber</span><b id="profViewPhone">-</b></div>
+          <div class="info-row"><span style="color:var(--muted);">ID / Passport No.</span><b id="profViewIdNo">-</b></div>
+          <div class="info-row"><span style="color:var(--muted);">Driving License</span><b id="profViewLicNo">-</b></div>
         </div>
-        <div class="form-group"><label>Driving License No.</label><input type="text" id="accLicenseNo" placeholder="License Number" /></div>
-        <div class="row-2">
-          <div class="form-group">
-            <label>ID / Passport Photo</label>
-            <input type="file" accept="image/*" onchange="previewDoc(this, 'prevId', 'idPhoto')" />
-            <img id="prevId" class="kyc-thumb" alt="ID Preview" />
+
+        <!-- KYC & DETAILS UPDATE -->
+        <div class="card">
+          <div style="font-weight:700;color:var(--gold);margin-bottom:10px;">Update Details &amp; KYC Verification</div>
+          <div class="form-group"><label>Full Name</label><input type="text" id="accName" placeholder="Your Full Name" /></div>
+          <div class="row-2">
+            <div class="form-group"><label>Mobile / Viber</label><input type="tel" id="accPhone" readonly style="opacity:0.7;" /></div>
+            <div class="form-group"><label>ID Card / Passport No.</label><input type="text" id="accIdNo" placeholder="AXXXXXX" /></div>
+          </div>
+          <div class="form-group"><label>Driving License No.</label><input type="text" id="accLicenseNo" placeholder="License Number" /></div>
+          <div class="row-2">
+            <div class="form-group">
+              <label>ID / Passport Photo</label>
+              <input type="file" accept="image/*" onchange="previewDoc(this, 'prevId', 'idPhoto')" />
+              <img id="prevId" class="kyc-thumb" alt="ID Preview" />
+            </div>
+            <div class="form-group">
+              <label>Driving License Photo</label>
+              <input type="file" accept="image/*" onchange="previewDoc(this, 'prevLic', 'licensePhoto')" />
+              <img id="prevLic" class="kyc-thumb" alt="License Preview" />
+            </div>
           </div>
           <div class="form-group">
-            <label>Driving License Photo</label>
-            <input type="file" accept="image/*" onchange="previewDoc(this, 'prevLic', 'licensePhoto')" />
-            <img id="prevLic" class="kyc-thumb" alt="License Preview" />
+            <label>Live Selfie</label>
+            <input type="file" accept="image/*" capture="user" onchange="previewDoc(this, 'prevSelfie', 'selfiePhoto')" />
+            <img id="prevSelfie" class="kyc-thumb" alt="Selfie Preview" />
           </div>
+          <div class="row-2">
+            <div class="form-group"><label>Enter Password to Confirm</label><input type="password" id="kycPwd" placeholder="Enter password" /></div>
+            <div class="form-group"><label>Confirm Password</label><input type="password" id="kycPwdConfirm" placeholder="Repeat password" /></div>
+          </div>
+          <button type="button" id="saveKycBtn" class="btn btn-primary btn-block" onclick="saveAccountProfile()">Save &amp; Submit for Approval</button>
         </div>
-        <div class="form-group">
-          <label>Live Selfie</label>
-          <input type="file" accept="image/*" capture="user" onchange="previewDoc(this, 'prevSelfie', 'selfiePhoto')" />
-          <img id="prevSelfie" class="kyc-thumb" alt="Selfie Preview" />
+
+        <!-- CREATE / CHANGE PASSWORD -->
+        <div class="card">
+          <div id="pwdCardTitle" style="font-weight:700;color:var(--gold);margin-bottom:10px;">Change Password</div>
+          <div class="form-group" id="curPwdWrap"><label>Current Password</label><input type="password" id="curPwd" placeholder="Enter current password" /></div>
+          <div class="row-2">
+            <div class="form-group"><label>New Password</label><input type="password" id="newPwd" placeholder="Min 4 chars" /></div>
+            <div class="form-group"><label>Confirm New Password</label><input type="password" id="newPwdConfirm" placeholder="Repeat password" /></div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-block" style="border-color:var(--gold);color:var(--gold);margin-bottom:0;" onclick="handleChangePassword()">Update Password</button>
         </div>
-        <button type="button" id="saveKycBtn" class="btn btn-primary btn-block" onclick="saveAccountProfile()">Save &amp; Submit for Approval</button>
       </div>
+
       <div class="card">
         <div class="meta" style="margin-top:0;">Need help with a booking?</div>
         <a id="callSupportBtn" class="btn btn-secondary btn-block" style="margin-top:10px;margin-bottom:0;" href="tel:+9607380308">Call MaaSeY RenTals</a>
@@ -209,6 +276,7 @@
     </div>
   </div>
 
+  <!-- BOOKING CONFIRMATION MODAL -->
   <div class="modal-backdrop" id="bookModal">
     <div class="modal">
       <div class="modal-head">
@@ -259,6 +327,8 @@
       requests: [],
       settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308" },
       selectedBikeId: null,
+      loggedInKey: null,
+      userDoc: null,
       kycStatus: "unsubmitted",
       kycPhotos: { idPhoto: "", licensePhoto: "", selfiePhoto: "" },
       kycUnsub: null
@@ -278,6 +348,199 @@
       b.textContent = text;
       b.className = "sync-pill " + (cls || "");
     }
+    function phoneToKey(p) {
+      return String(p || "").replace(/[^\d]/g, "");
+    }
+    function hashPassword(pwd) {
+      var str = String(pwd || "");
+      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+        return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf) {
+          return Array.from(new Uint8Array(buf)).map(function(b) {
+            return ("00" + b.toString(16)).slice(-2);
+          }).join("");
+        });
+      }
+      var h = 2166136261;
+      for (var i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+      }
+      return Promise.resolve("fnv_" + (h >>> 0).toString(16));
+    }
+
+    function setAuthMode(mode) {
+      var isIn = (mode === "signin");
+      document.getElementById("signInForm").style.display = isIn ? "block" : "none";
+      document.getElementById("signUpForm").style.display = isIn ? "none" : "block";
+      document.getElementById("btnShowSignIn").className = "btn " + (isIn ? "btn-primary" : "btn-secondary");
+      document.getElementById("btnShowSignUp").className = "btn " + (!isIn ? "btn-primary" : "btn-secondary");
+    }
+
+    function renderAccountView() {
+      var authV = document.getElementById("accountAuthView");
+      var profV = document.getElementById("accountProfileView");
+      if (!state.loggedInKey) {
+        authV.style.display = "block";
+        profV.style.display = "none";
+        return;
+      }
+      authV.style.display = "none";
+      profV.style.display = "block";
+      var u = state.userDoc || JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      document.getElementById("profViewName").textContent = u.name || "-";
+      document.getElementById("profViewPhone").textContent = u.phone || state.loggedInKey;
+      document.getElementById("profViewIdNo").textContent = u.idNo || "Not set";
+      document.getElementById("profViewLicNo").textContent = u.licenseNo || "Not set";
+
+      document.getElementById("accName").value = u.name || "";
+      document.getElementById("accPhone").value = u.phone || state.loggedInKey;
+      document.getElementById("accIdNo").value = u.idNo || "";
+      document.getElementById("accLicenseNo").value = u.licenseNo || "";
+
+      var hasPwd = !!(u.passwordHash);
+      document.getElementById("pwdCardTitle").textContent = hasPwd ? "Change Password" : "Create Password";
+      document.getElementById("curPwdWrap").style.display = hasPwd ? "block" : "none";
+    }
+
+    function handleSignIn() {
+      var phone = document.getElementById("siPhone").value.trim();
+      var pwd = document.getElementById("siPassword").value;
+      var key = phoneToKey(phone);
+      if (!key || !pwd) { alert("Enter your mobile number and password."); return; }
+      var btn = document.getElementById("btnSignInSubmit");
+      btn.disabled = true;
+
+      Promise.all([
+        db.collection("customers").doc(key).get(),
+        hashPassword(pwd)
+      ]).then(function(res) {
+        btn.disabled = false;
+        var snap = res[0];
+        var hash = res[1];
+        if (!snap.exists) {
+          alert("No account found for this number. Please Sign Up first.");
+          return;
+        }
+        var data = snap.data();
+        if (data.passwordHash && data.passwordHash !== hash) {
+          alert("Incorrect password. Please try again.");
+          return;
+        }
+        if (!data.passwordHash) {
+          db.collection("customers").doc(key).update({ passwordHash: hash });
+          data.passwordHash = hash;
+        }
+        finishLogin(key, data);
+        document.getElementById("siPassword").value = "";
+      }).catch(function(err) {
+        btn.disabled = false;
+        alert("Sign In error: " + err.message);
+      });
+    }
+
+    function handleSignUp() {
+      var name = document.getElementById("suName").value.trim();
+      var phone = document.getElementById("suPhone").value.trim();
+      var pwd = document.getElementById("suPassword").value;
+      var pwd2 = document.getElementById("suPasswordConfirm").value;
+      var key = phoneToKey(phone);
+      if (!name || !key) { alert("Enter your full name and mobile number."); return; }
+      if (pwd.length < 4) { alert("Password must be at least 4 characters."); return; }
+      if (pwd !== pwd2) { alert("Passwords do not match."); return; }
+
+      var btn = document.getElementById("btnSignUpSubmit");
+      btn.disabled = true;
+      db.collection("customers").doc(key).get().then(function(snap) {
+        if (snap.exists && snap.data().passwordHash) {
+          btn.disabled = false;
+          alert("An account already exists for this number. Please Sign In.");
+          setAuthMode("signin");
+          return;
+        }
+        return hashPassword(pwd).then(function(hash) {
+          var newUser = {
+            name: name,
+            phone: phone,
+            passwordHash: hash,
+            status: (snap.exists && snap.data().status) ? snap.data().status : "unsubmitted",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+          return db.collection("customers").doc(key).set(newUser, { merge: true }).then(function() {
+            btn.disabled = false;
+            document.getElementById("suPassword").value = "";
+            document.getElementById("suPasswordConfirm").value = "";
+            finishLogin(key, newUser);
+          });
+        });
+      }).catch(function(err) {
+        btn.disabled = false;
+        alert("Sign Up error: " + err.message);
+      });
+    }
+
+    function finishLogin(key, data) {
+      state.loggedInKey = key;
+      state.userDoc = data;
+      state.kycStatus = data.status || "unsubmitted";
+      localStorage.setItem("maasey_cust_session", key);
+      localStorage.setItem("maasey_cust_profile", JSON.stringify({
+        name: data.name || "",
+        phone: data.phone || key,
+        idNo: data.idNo || "",
+        licenseNo: data.licenseNo || "",
+        status: state.kycStatus
+      }));
+      subscribeCustomerKyc(key);
+      renderAccountView();
+      updateKycUI();
+      renderBookings();
+    }
+
+    function handleSignOut() {
+      if (state.kycUnsub) { state.kycUnsub(); state.kycUnsub = null; }
+      state.loggedInKey = null;
+      state.userDoc = null;
+      state.kycStatus = "unsubmitted";
+      localStorage.removeItem("maasey_cust_session");
+      localStorage.removeItem("maasey_cust_profile");
+      renderAccountView();
+      updateKycUI();
+      renderBookings();
+    }
+
+    function handleChangePassword() {
+      if (!state.loggedInKey) return;
+      var u = state.userDoc || {};
+      var hasPwd = !!u.passwordHash;
+      var cur = document.getElementById("curPwd").value;
+      var np = document.getElementById("newPwd").value;
+      var np2 = document.getElementById("newPwdConfirm").value;
+      if (np.length < 4) { alert("New password must be at least 4 characters."); return; }
+      if (np !== np2) { alert("New passwords do not match."); return; }
+
+      var checkCur = hasPwd ? hashPassword(cur).then(function(ch) {
+        if (ch !== u.passwordHash) throw new Error("Current password is incorrect.");
+      }) : Promise.resolve();
+
+      checkCur.then(function() {
+        return hashPassword(np);
+      }).then(function(newHash) {
+        return db.collection("customers").doc(state.loggedInKey).update({
+          passwordHash: newHash,
+          updatedAt: new Date().toISOString()
+        }).then(function() {
+          if (state.userDoc) state.userDoc.passwordHash = newHash;
+          document.getElementById("curPwd").value = "";
+          document.getElementById("newPwd").value = "";
+          document.getElementById("newPwdConfirm").value = "";
+          renderAccountView();
+          alert("Password updated successfully!");
+        });
+      }).catch(function(err) {
+        alert(err.message);
+      });
+    }
 
     function updateKycUI() {
       var badge = document.getElementById("kycBadge");
@@ -285,25 +548,25 @@
       var title = document.getElementById("kycGateTitle");
       var text = document.getElementById("kycGateText");
       var st = state.kycStatus;
-      if (st === "approved") {
-        badge.textContent = "Verified";
-        badge.className = "badge badge-avail";
+      if (!state.loggedInKey) {
+        banner.style.display = "block";
+        title.textContent = "Sign In & Verify KYC to Book";
+        text.textContent = "Tap here to Sign In or Sign Up in Account and complete verification.";
+      } else if (st === "approved") {
+        if (badge) { badge.textContent = "Verified"; badge.className = "badge badge-avail"; }
         banner.style.display = "none";
       } else if (st === "pending") {
-        badge.textContent = "Pending Approval";
-        badge.className = "badge badge-pending";
+        if (badge) { badge.textContent = "Pending Approval"; badge.className = "badge badge-pending"; }
         banner.style.display = "block";
         title.textContent = "KYC Pending Admin Approval";
         text.textContent = "Your verification is under review. Booking unlocks automatically once approved.";
       } else if (st === "rejected") {
-        badge.textContent = "Rejected";
-        badge.className = "badge badge-busy";
+        if (badge) { badge.textContent = "Rejected"; badge.className = "badge badge-busy"; }
         banner.style.display = "block";
         title.textContent = "KYC Verification Rejected";
         text.textContent = "Please update your ID, license, or selfie in Account and resubmit.";
       } else {
-        badge.textContent = "Not Submitted";
-        badge.className = "badge badge-pending";
+        if (badge) { badge.textContent = "Not Submitted"; badge.className = "badge badge-pending"; }
         banner.style.display = "block";
         title.textContent = "KYC Verification Required";
         text.textContent = "Tap here to submit your ID, Driving License, and Selfie. Only verified users can book.";
@@ -311,17 +574,22 @@
       renderBikes();
     }
 
-    function subscribeCustomerKyc(phone) {
-      var key = String(phone || "").replace(/[^\d]/g, "");
+    function subscribeCustomerKyc(key) {
       if (!key) return;
       if (state.kycUnsub) state.kycUnsub();
       state.kycUnsub = db.collection("customers").doc(key).onSnapshot(function(snap) {
         if (snap.exists) {
           var d = snap.data();
-          state.kycStatus = d.status || "pending";
-          var prof = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
-          prof.status = state.kycStatus;
-          localStorage.setItem("maasey_cust_profile", JSON.stringify(prof));
+          state.userDoc = d;
+          state.kycStatus = d.status || "unsubmitted";
+          localStorage.setItem("maasey_cust_profile", JSON.stringify({
+            name: d.name || "",
+            phone: d.phone || key,
+            idNo: d.idNo || "",
+            licenseNo: d.licenseNo || "",
+            status: state.kycStatus
+          }));
+          renderAccountView();
         }
         updateKycUI();
       });
@@ -364,7 +632,7 @@
       }
       durEl.textContent = "Duration: " + range.days + (range.days === 1 ? " day" : " days");
 
-      var isVerified = state.kycStatus === "approved";
+      var isVerified = !!(state.loggedInKey && state.kycStatus === "approved");
       var availCount = 0;
       var html = state.bikes.map(function(b) {
         var avail = isBikeAvailableForRange(b, range);
@@ -394,11 +662,12 @@
           ? '<button type="button" class="btn btn-primary" disabled>Unavailable</button>'
           : (isVerified
             ? '<button type="button" class="btn btn-primary" onclick="openBookModal(\'' + esc(b.id) + '\')">Select &amp; Rent</button>'
-            : '<button type="button" class="btn btn-secondary" style="border-color:var(--gold);color:var(--gold);" onclick="switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">Verify KYC to Book</button>');
+            : '<button type="button" class="btn btn-secondary" style="border-color:var(--gold);color:var(--gold);" onclick="switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">' + (state.loggedInKey ? 'Verify KYC to Book' : 'Sign In to Book') + '</button>');
 
         var photoHtml = b.photo
           ? '<img src="' + esc(b.photo) + '" style="width:100%;height:170px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);" alt="' + esc(b.model || "Scooter") + '" />'
           : '<div style="width:100%;height:96px;border-radius:10px;margin-bottom:10px;border:1px dashed var(--border);background:var(--card-alt);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">No photo uploaded yet</div>';
+
         return '<div class="card ' + (avail ? "accent-avail" : "accent-busy") + '">' +
           photoHtml +
           '<div class="card-top">' +
@@ -420,8 +689,8 @@
     }
 
     function openBookModal(bikeId) {
-      if (state.kycStatus !== "approved") {
-        alert("Only verified users can book. Please complete KYC verification in Account first.");
+      if (!state.loggedInKey || state.kycStatus !== "approved") {
+        alert("Only signed-in, KYC-verified users can book.");
         switchTab("account", document.querySelectorAll(".nav-item")[2]);
         return;
       }
@@ -437,16 +706,16 @@
         '<div class="meta">' + new Date(range.startMs).toLocaleString() + ' → ' + new Date(range.endMs).toLocaleString() +
         '<br/>Total (' + range.days + 'd): <b style="color:var(--gold);">MVR ' + total + '</b> · Deposit: <b>MVR 500</b></div>';
 
-      var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      var saved = state.userDoc || JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
       document.getElementById("bkName").value = saved.name || "";
-      document.getElementById("bkPhone").value = saved.phone || "";
+      document.getElementById("bkPhone").value = saved.phone || state.loggedInKey || "";
       document.getElementById("bkIdNo").value = saved.idNo || "";
       document.getElementById("bookModal").classList.add("open");
     }
     function closeBookModal() { document.getElementById("bookModal").classList.remove("open"); }
 
     function submitBooking() {
-      if (state.kycStatus !== "approved") {
+      if (!state.loggedInKey || state.kycStatus !== "approved") {
         alert("KYC verification is required before booking.");
         return;
       }
@@ -494,10 +763,10 @@
     }
 
     function renderBookings() {
-      var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      var saved = state.userDoc || JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
       var myIds = JSON.parse(localStorage.getItem("maasey_my_bookings") || "[]");
       var mine = state.requests.filter(function(r) {
-        return myIds.indexOf(r.id) !== -1 || (saved.phone && r.custPhone === saved.phone);
+        return myIds.indexOf(r.id) !== -1 || (saved.phone && phoneToKey(r.custPhone) === phoneToKey(saved.phone));
       });
       var box = document.getElementById("bookingsList");
       if (!mine.length) {
@@ -543,49 +812,72 @@
     }
 
     function saveAccountProfile() {
+      if (!state.loggedInKey) return;
       var name = document.getElementById("accName").value.trim();
       var phone = document.getElementById("accPhone").value.trim();
       var idNo = document.getElementById("accIdNo").value.trim();
       var licNo = document.getElementById("accLicenseNo").value.trim();
-      if (!name || !phone || !idNo || !licNo) {
-        alert("Please fill in Name, Mobile, ID Card/Passport No., and Driving License No.");
+      var pwd1 = document.getElementById("kycPwd").value;
+      var pwd2 = document.getElementById("kycPwdConfirm").value;
+      if (!name || !idNo || !licNo) {
+        alert("Please fill in Name, ID Card/Passport No., and Driving License No.");
         return;
       }
-      var key = phone.replace(/[^\d]/g, "") || name;
-      var prof = {
-        name: name,
-        phone: phone,
-        idNo: idNo,
-        licenseNo: licNo,
-        idPhoto: state.kycPhotos.idPhoto || "",
-        licensePhoto: state.kycPhotos.licensePhoto || "",
-        selfiePhoto: state.kycPhotos.selfiePhoto || "",
-        status: state.kycStatus === "approved" ? "approved" : "pending",
-        updatedAt: new Date().toISOString()
-      };
-      localStorage.setItem("maasey_cust_profile", JSON.stringify({
-        name: name, phone: phone, idNo: idNo, licenseNo: licNo, status: prof.status
-      }));
-      db.collection("customers").doc(key).set(prof, { merge: true }).then(function() {
-        state.kycStatus = prof.status;
-        updateKycUI();
-        subscribeCustomerKyc(phone);
-        alert("Verification submitted! Admin will approve your KYC shortly.");
+      if (!pwd1 || pwd1.length < 4) {
+        alert("Please enter your password (at least 4 characters) to submit KYC.");
+        return;
+      }
+      if (pwd1 !== pwd2) {
+        alert("Passwords do not match. Please enter the same password twice.");
+        return;
+      }
+
+      var btn = document.getElementById("saveKycBtn");
+      btn.disabled = true;
+      hashPassword(pwd1).then(function(hash) {
+        var existingHash = state.userDoc && state.userDoc.passwordHash;
+        if (existingHash && existingHash !== hash) {
+          throw new Error("Incorrect password. Please enter your account password.");
+        }
+        var prof = {
+          name: name,
+          phone: phone || state.loggedInKey,
+          idNo: idNo,
+          licenseNo: licNo,
+          passwordHash: existingHash || hash,
+          status: state.kycStatus === "approved" ? "approved" : "pending",
+          updatedAt: new Date().toISOString()
+        };
+        if (state.kycPhotos.idPhoto) prof.idPhoto = state.kycPhotos.idPhoto;
+        if (state.kycPhotos.licensePhoto) prof.licensePhoto = state.kycPhotos.licensePhoto;
+        if (state.kycPhotos.selfiePhoto) prof.selfiePhoto = state.kycPhotos.selfiePhoto;
+
+        return db.collection("customers").doc(state.loggedInKey).set(prof, { merge: true }).then(function() {
+          if (state.userDoc) state.userDoc.passwordHash = prof.passwordHash;
+          state.kycStatus = prof.status;
+          document.getElementById("kycPwd").value = "";
+          document.getElementById("kycPwdConfirm").value = "";
+          btn.disabled = false;
+          renderAccountView();
+          updateKycUI();
+          alert("Verification submitted! Admin will approve your KYC shortly.");
+        });
       }).catch(function(err) {
-        alert("Save error: " + err.message);
+        btn.disabled = false;
+        alert(err.message);
       });
     }
 
-    function loadAccountProfile() {
-      var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
-      if (saved.name) document.getElementById("accName").value = saved.name;
-      if (saved.phone) {
-        document.getElementById("accPhone").value = saved.phone;
-        subscribeCustomerKyc(saved.phone);
+    function loadAccountSession() {
+      var sessionKey = localStorage.getItem("maasey_cust_session");
+      if (sessionKey) {
+        state.loggedInKey = sessionKey;
+        var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+        state.userDoc = saved;
+        state.kycStatus = saved.status || "unsubmitted";
+        subscribeCustomerKyc(sessionKey);
       }
-      if (saved.idNo) document.getElementById("accIdNo").value = saved.idNo;
-      if (saved.licenseNo) document.getElementById("accLicenseNo").value = saved.licenseNo;
-      if (saved.status) state.kycStatus = saved.status;
+      renderAccountView();
       updateKycUI();
     }
 
@@ -597,7 +889,7 @@
     }
 
     initDates();
-    loadAccountProfile();
+    loadAccountSession();
 
     db.collection("config").doc("main").onSnapshot(function(snap) {
       if (snap.exists) {
