@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MaaSeY RenTals — Book a Scooter</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d12; --card: #151922; --card-alt: #1c222e; --gold: #eab308;
+      --gold-dim: rgba(234, 179, 8, 0.15); --text: #f3f4f6; --muted: #9ca3af;
+      --danger: #ef4444; --danger-dim: rgba(239, 68, 68, 0.16);
+      --success: #22c55e; --success-dim: rgba(34, 197, 94, 0.16); --border: #262d3d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { overflow-x: hidden; width: 100%; }
+    body {
+      background: var(--bg); color: var(--text);
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent; font-variant-numeric: tabular-nums;
+    }
+    header {
+      position: sticky; top: 0; z-index: 100; background: rgba(11, 13, 18, 0.94);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand h1 { font-size: 18px; color: var(--gold); letter-spacing: 0.4px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .sync-pill {
+      font-size: 11px; padding: 5px 10px; border-radius: 999px; font-weight: 600;
+      background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(234,179,8,0.3);
+    }
+    .sync-pill.ok { background: var(--success-dim); color: var(--success); border-color: rgba(34,197,94,0.3); }
+    .sync-pill.err { background: var(--danger-dim); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+    .container { padding: 14px; max-width: 640px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-title { font-size: 16px; font-weight: 700; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .card.accent-avail { border-left: 4px solid var(--success); }
+    .card.accent-busy { border-left: 4px solid var(--danger); }
+    .card.accent-pending { border-left: 4px solid var(--gold); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .plate-pill {
+      display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px; padding: 2px 7px;
+      border-radius: 6px; background: rgba(234, 179, 8, 0.12); color: var(--gold);
+      border: 1px solid rgba(234, 179, 8, 0.38); vertical-align: middle; margin-left: 4px;
+    }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; white-space: nowrap; }
+    .badge-avail { background: var(--success-dim); color: var(--success); }
+    .badge-busy { background: var(--danger-dim); color: var(--danger); }
+    .badge-pending { background: var(--gold-dim); color: var(--gold); }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+    .price-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .price-big { font-size: 18px; font-weight: 800; color: var(--gold); }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; touch-action: manipulation;
+    }
+    .btn-primary { background: var(--gold); color: #000; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; }
+    .btn-block { width: 100%; padding: 13px; font-size: 15px; margin-bottom: 10px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+      padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .empty { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13px; }
+    .kyc-thumb { width: 100%; max-height: 120px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); margin-top: 6px; display: none; }
+    @keyframes sheetUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px);
+      z-index: 9000; display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--gold); border-radius: 18px;
+      width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; padding: 18px 16px;
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (max-width: 600px) {
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal {
+        max-width: 100%; border-radius: 22px 22px 0 0; border-bottom: none;
+        padding: 20px 16px calc(22px + env(safe-area-inset-bottom));
+      }
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    nav.bottom-nav {
+      position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; right: 12px;
+      max-width: 616px; margin: 0 auto; background: rgba(21, 25, 34, 0.88);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(234, 179, 8, 0.25); border-radius: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px; z-index: 200;
+    }
+    .nav-item {
+      position: relative; background: transparent; border: none; color: var(--muted);
+      font-size: 11px; font-weight: 600; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px; padding: 8px 4px;
+      border-radius: 16px; cursor: pointer; touch-action: manipulation;
+    }
+    .nav-item svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-item.active { color: var(--gold); background: rgba(234, 179, 8, 0.12); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1 id="hdrBizName">MaaSeY RenTals</h1>
+      <span>Malé &amp; Hulhumalé Scooter Booking</span>
+    </div>
+    <div id="syncBadge" class="sync-pill">Connecting...</div>
+  </header>
+
+  <div class="container">
+    <div id="tab-browse" class="section active">
+      <div id="kycGateBanner" class="card accent-pending" style="display:none;cursor:pointer;" onclick="switchTab('account', document.querySelectorAll('.nav-item')[2])">
+        <div style="font-size:13px;font-weight:700;color:var(--gold);" id="kycGateTitle">KYC Verification Required</div>
+        <div class="meta" style="margin-top:4px;" id="kycGateText">Submit your ID, Driving License, and Selfie in Account. Only verified users can book.</div>
+      </div>
+
+      <div class="card" style="border-color:rgba(234,179,8,0.35);">
+        <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;">Select Rental Dates &amp; Time</div>
+        <div class="row-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Pickup</label>
+            <input type="datetime-local" id="searchStart" onchange="renderBikes()" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Return</label>
+            <input type="datetime-local" id="searchEnd" onchange="renderBikes()" />
+          </div>
+        </div>
+        <div id="durationSummary" class="meta" style="margin-top:8px;color:var(--gold);font-weight:600;"></div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Available Fleet</div>
+        <span id="availCount" class="meta" style="margin:0;"></span>
+      </div>
+      <div id="bikesList"></div>
+    </div>
+
+    <div id="tab-bookings" class="section">
+      <div class="section-header">
+        <div class="section-title">My Bookings</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="renderBookings()">Refresh</button>
+      </div>
+      <div id="bookingsList"></div>
+    </div>
+
+    <div id="tab-account" class="section">
+      <div class="section-header">
+        <div class="section-title">Customer Profile &amp; Verification</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-weight:700;">Verification Status</span>
+          <span id="kycBadge" class="badge badge-pending">Not Submitted</span>
+        </div>
+        <div class="form-group"><label>Full Name</label><input type="text" id="accName" placeholder="Your Full Name" /></div>
+        <div class="row-2">
+          <div class="form-group"><label>Mobile / Viber</label><input type="tel" id="accPhone" placeholder="7XXXXXX" /></div>
+          <div class="form-group"><label>ID Card / Passport No.</label><input type="text" id="accIdNo" placeholder="AXXXXXX" /></div>
+        </div>
+        <div class="form-group"><label>Driving License No.</label><input type="text" id="accLicenseNo" placeholder="License Number" /></div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>ID / Passport Photo</label>
+            <input type="file" accept="image/*" onchange="previewDoc(this, 'prevId', 'idPhoto')" />
+            <img id="prevId" class="kyc-thumb" alt="ID Preview" />
+          </div>
+          <div class="form-group">
+            <label>Driving License Photo</label>
+            <input type="file" accept="image/*" onchange="previewDoc(this, 'prevLic', 'licensePhoto')" />
+            <img id="prevLic" class="kyc-thumb" alt="License Preview" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Live Selfie</label>
+          <input type="file" accept="image/*" capture="user" onchange="previewDoc(this, 'prevSelfie', 'selfiePhoto')" />
+          <img id="prevSelfie" class="kyc-thumb" alt="Selfie Preview" />
+        </div>
+        <button type="button" id="saveKycBtn" class="btn btn-primary btn-block" onclick="saveAccountProfile()">Save &amp; Submit for Approval</button>
+      </div>
+      <div class="card">
+        <div class="meta" style="margin-top:0;">Need help with a booking?</div>
+        <a id="callSupportBtn" class="btn btn-secondary btn-block" style="margin-top:10px;margin-bottom:0;" href="tel:+9607380308">Call MaaSeY RenTals</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="bookModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Confirm Scooter Booking</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeBookModal()">Close</button>
+      </div>
+      <div id="bookBikeSummary" class="card" style="background:var(--card-alt);"></div>
+      <div class="form-group"><label>Customer Name</label><input type="text" id="bkName" placeholder="Full Name" /></div>
+      <div class="row-2">
+        <div class="form-group"><label>Phone / Viber</label><input type="tel" id="bkPhone" placeholder="7XXXXXX" /></div>
+        <div class="form-group"><label>ID / Passport No.</label><input type="text" id="bkIdNo" placeholder="AXXXXXX" /></div>
+      </div>
+      <div class="form-group"><label>Pickup Location / Notes</label><input type="text" id="bkNotes" placeholder="e.g. Hulhumalé Phase 1 / Malé" /></div>
+      <button type="button" id="submitBookBtn" class="btn btn-primary btn-block" onclick="submitBooking()">Request Booking</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" onclick="switchTab('browse', this)">
+      <svg viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h-5l-2 6h9l-2-6z"/><path d="M8.5 17.5L11 11"/></svg>
+      <span>Browse</span>
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('bookings', this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="14" x2="13" y2="14"/></svg>
+      <span>My Bookings</span>
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('account', this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+      <span>Account</span>
+    </button>
+  </nav>
+
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyCr9nP5MjsBwfMf54Ch03t8h665G4KmRgw",
+      authDomain: "maasey-rentals-v2.firebaseapp.com",
+      projectId: "maasey-rentals-v2",
+      storageBucket: "maasey-rentals-v2.firebasestorage.app",
+      messagingSenderId: "45489478805",
+      appId: "1:45489478805:web:2909b58e0db74975f44f9c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.firestore();
+
+    var state = {
+      bikes: [],
+      rentals: [],
+      requests: [],
+      settings: { bizName: "MaaSeY RenTals", bizPhone: "7380308" },
+      selectedBikeId: null,
+      kycStatus: "unsubmitted",
+      kycPhotos: { idPhoto: "", licensePhoto: "", selfiePhoto: "" },
+      kycUnsub: null
+    };
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, function(c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function toLocalInput(d) {
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function setSyncBadge(text, cls) {
+      var b = document.getElementById("syncBadge");
+      b.textContent = text;
+      b.className = "sync-pill " + (cls || "");
+    }
+
+    function updateKycUI() {
+      var badge = document.getElementById("kycBadge");
+      var banner = document.getElementById("kycGateBanner");
+      var title = document.getElementById("kycGateTitle");
+      var text = document.getElementById("kycGateText");
+      var st = state.kycStatus;
+      if (st === "approved") {
+        badge.textContent = "Verified";
+        badge.className = "badge badge-avail";
+        banner.style.display = "none";
+      } else if (st === "pending") {
+        badge.textContent = "Pending Approval";
+        badge.className = "badge badge-pending";
+        banner.style.display = "block";
+        title.textContent = "KYC Pending Admin Approval";
+        text.textContent = "Your verification is under review. Booking unlocks automatically once approved.";
+      } else if (st === "rejected") {
+        badge.textContent = "Rejected";
+        badge.className = "badge badge-busy";
+        banner.style.display = "block";
+        title.textContent = "KYC Verification Rejected";
+        text.textContent = "Please update your ID, license, or selfie in Account and resubmit.";
+      } else {
+        badge.textContent = "Not Submitted";
+        badge.className = "badge badge-pending";
+        banner.style.display = "block";
+        title.textContent = "KYC Verification Required";
+        text.textContent = "Tap here to submit your ID, Driving License, and Selfie. Only verified users can book.";
+      }
+      renderBikes();
+    }
+
+    function subscribeCustomerKyc(phone) {
+      var key = String(phone || "").replace(/[^\d]/g, "");
+      if (!key) return;
+      if (state.kycUnsub) state.kycUnsub();
+      state.kycUnsub = db.collection("customers").doc(key).onSnapshot(function(snap) {
+        if (snap.exists) {
+          var d = snap.data();
+          state.kycStatus = d.status || "pending";
+          var prof = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+          prof.status = state.kycStatus;
+          localStorage.setItem("maasey_cust_profile", JSON.stringify(prof));
+        }
+        updateKycUI();
+      });
+    }
+
+    function initDates() {
+      var now = new Date();
+      var tomorrow = new Date(now.getTime() + 86400000);
+      document.getElementById("searchStart").value = toLocalInput(now);
+      document.getElementById("searchEnd").value = toLocalInput(tomorrow);
+    }
+
+    function getSelectedRange() {
+      var s = new Date(document.getElementById("searchStart").value).getTime();
+      var e = new Date(document.getElementById("searchEnd").value).getTime();
+      if (isNaN(s) || isNaN(e) || e <= s) return null;
+      var days = Math.max(1, Math.ceil((e - s) / 86400000));
+      return { startMs: s, endMs: e, days: days };
+    }
+
+    function isBikeAvailableForRange(bike, range) {
+      if (!range) return false;
+      var busyRental = state.rentals.some(function(r) {
+        if (r.status !== "active") return false;
+        if (r.bikeId !== bike.id && !(bike.plate && r.bikePlate === bike.plate)) return false;
+        var rs = r.startTime ? new Date(r.startTime).getTime() : 0;
+        var re = r.expectedReturn ? new Date(r.expectedReturn).getTime() : Date.now() + 86400000;
+        return rs < range.endMs && re > range.startMs;
+      });
+      return !busyRental;
+    }
+
+    function renderBikes() {
+      var range = getSelectedRange();
+      var durEl = document.getElementById("durationSummary");
+      if (!range) {
+        durEl.textContent = "Please choose a return time after pickup.";
+        document.getElementById("bikesList").innerHTML = '<div class="empty">Select valid pickup and return dates above.</div>';
+        return;
+      }
+      durEl.textContent = "Duration: " + range.days + (range.days === 1 ? " day" : " days");
+
+      var isVerified = state.kycStatus === "approved";
+      var availCount = 0;
+      var html = state.bikes.map(function(b) {
+        var avail = isBikeAvailableForRange(b, range);
+        if (avail) availCount++;
+        var rate = Number(b.dailyRate || 250);
+        var estTotal = rate * range.days;
+
+        var today0 = new Date(); today0.setHours(0, 0, 0, 0);
+        var strip = "";
+        for (var i = 0; i < 7; i++) {
+          var cs = today0.getTime() + (i * 86400000);
+          var ce = cs + 86400000;
+          var dt = new Date(cs);
+          var booked = state.rentals.some(function(r) {
+            if (r.status !== "active") return false;
+            if (r.bikeId !== b.id && !(b.plate && r.bikePlate === b.plate)) return false;
+            var rs = r.startTime ? new Date(r.startTime).getTime() : 0;
+            var re = r.expectedReturn ? new Date(r.expectedReturn).getTime() : ce;
+            return rs < ce && re > cs;
+          });
+          strip += '<div style="flex:1;text-align:center;background:' + (booked ? '#7f1d1d' : '#14532d') +
+            ';border:1px solid ' + (booked ? '#ef4444' : '#22c55e') + ';border-radius:5px;padding:3px 0;font-size:10px;color:#fff;">' +
+            dt.getDate() + '</div>';
+        }
+
+        var btnHtml = !avail
+          ? '<button type="button" class="btn btn-primary" disabled>Unavailable</button>'
+          : (isVerified
+            ? '<button type="button" class="btn btn-primary" onclick="openBookModal(\'' + esc(b.id) + '\')">Select &amp; Rent</button>'
+            : '<button type="button" class="btn btn-secondary" style="border-color:var(--gold);color:var(--gold);" onclick="switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">Verify KYC to Book</button>');
+
+        var photoHtml = b.photo
+          ? '<img src="' + esc(b.photo) + '" style="width:100%;height:170px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);" alt="' + esc(b.model || "Scooter") + '" />'
+          : '<div style="width:100%;height:96px;border-radius:10px;margin-bottom:10px;border:1px dashed var(--border);background:var(--card-alt);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">No photo uploaded yet</div>';
+        return '<div class="card ' + (avail ? "accent-avail" : "accent-busy") + '">' +
+          photoHtml +
+          '<div class="card-top">' +
+            '<div><strong>' + esc(b.model || "Scooter") + '</strong><span class="plate-pill">' + esc(b.plate) + '</span>' +
+            '<div class="meta">MVR ' + rate + '/day · Deposit: MVR 500</div></div>' +
+            '<span class="badge ' + (avail ? "badge-avail" : "badge-busy") + '">' + (avail ? "Available" : "Booked") + '</span>' +
+          '</div>' +
+          '<div style="margin-top:8px;"><div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Next 7 Days (Green = Free · Red = Booked)</div>' +
+          '<div style="display:flex;gap:4px;">' + strip + '</div></div>' +
+          '<div class="price-row">' +
+            '<div><div style="font-size:11px;color:var(--muted);">Est. Total (' + range.days + 'd)</div><div class="price-big">MVR ' + estTotal.toLocaleString() + '</div></div>' +
+            btnHtml +
+          '</div>' +
+        '</div>';
+      }).join("");
+
+      document.getElementById("availCount").textContent = availCount + " of " + state.bikes.length + " available";
+      document.getElementById("bikesList").innerHTML = html || '<div class="empty">No scooters listed yet.</div>';
+    }
+
+    function openBookModal(bikeId) {
+      if (state.kycStatus !== "approved") {
+        alert("Only verified users can book. Please complete KYC verification in Account first.");
+        switchTab("account", document.querySelectorAll(".nav-item")[2]);
+        return;
+      }
+      var b = state.bikes.find(function(x) { return x.id === bikeId; });
+      var range = getSelectedRange();
+      if (!b || !range) return;
+      state.selectedBikeId = b.id;
+      var rate = Number(b.dailyRate || 250);
+      var total = rate * range.days;
+      document.getElementById("bookBikeSummary").innerHTML =
+        (b.photo ? '<img src="' + esc(b.photo) + '" style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:8px;border:1px solid var(--border);" alt="Scooter" />' : '') +
+        '<strong>' + esc(b.model) + '</strong><span class="plate-pill">' + esc(b.plate) + '</span>' +
+        '<div class="meta">' + new Date(range.startMs).toLocaleString() + ' → ' + new Date(range.endMs).toLocaleString() +
+        '<br/>Total (' + range.days + 'd): <b style="color:var(--gold);">MVR ' + total + '</b> · Deposit: <b>MVR 500</b></div>';
+
+      var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      document.getElementById("bkName").value = saved.name || "";
+      document.getElementById("bkPhone").value = saved.phone || "";
+      document.getElementById("bkIdNo").value = saved.idNo || "";
+      document.getElementById("bookModal").classList.add("open");
+    }
+    function closeBookModal() { document.getElementById("bookModal").classList.remove("open"); }
+
+    function submitBooking() {
+      if (state.kycStatus !== "approved") {
+        alert("KYC verification is required before booking.");
+        return;
+      }
+      var b = state.bikes.find(function(x) { return x.id === state.selectedBikeId; });
+      var range = getSelectedRange();
+      var name = document.getElementById("bkName").value.trim();
+      var phone = document.getElementById("bkPhone").value.trim();
+      var idNo = document.getElementById("bkIdNo").value.trim();
+      var notes = document.getElementById("bkNotes").value.trim();
+      if (!b || !range || !name || !phone) {
+        alert("Please enter your name and phone number.");
+        return;
+      }
+      var rate = Number(b.dailyRate || 250);
+      var total = rate * range.days;
+      var btn = document.getElementById("submitBookBtn");
+      btn.disabled = true;
+
+      db.collection("bookingRequests").add({
+        bikeId: b.id,
+        bikeModel: b.model || "Scooter",
+        bikePlate: b.plate || "",
+        custName: name,
+        custPhone: phone,
+        custId: idNo,
+        pickupNotes: notes,
+        startTime: new Date(range.startMs).toISOString(),
+        expectedReturn: new Date(range.endMs).toISOString(),
+        days: range.days,
+        estimatedTotal: total,
+        deposit: 500,
+        status: "pending",
+        createdAt: new Date().toISOString()
+      }).then(function(docRef) {
+        var myIds = JSON.parse(localStorage.getItem("maasey_my_bookings") || "[]");
+        myIds.unshift(docRef.id);
+        localStorage.setItem("maasey_my_bookings", JSON.stringify(myIds.slice(0, 20)));
+        btn.disabled = false;
+        closeBookModal();
+        switchTab("bookings", document.querySelectorAll(".nav-item")[1]);
+      }).catch(function(err) {
+        btn.disabled = false;
+        alert("Booking error: " + err.message);
+      });
+    }
+
+    function renderBookings() {
+      var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      var myIds = JSON.parse(localStorage.getItem("maasey_my_bookings") || "[]");
+      var mine = state.requests.filter(function(r) {
+        return myIds.indexOf(r.id) !== -1 || (saved.phone && r.custPhone === saved.phone);
+      });
+      var box = document.getElementById("bookingsList");
+      if (!mine.length) {
+        box.innerHTML = '<div class="empty">No bookings yet. Browse available scooters to request your ride.</div>';
+        return;
+      }
+      box.innerHTML = mine.map(function(r) {
+        var st = String(r.status || "pending").toLowerCase();
+        var cls = st === "confirmed" || st === "approved" ? "accent-avail" : (st === "cancelled" || st === "rejected" ? "accent-busy" : "accent-pending");
+        var bCls = st === "confirmed" || st === "approved" ? "badge-avail" : (st === "cancelled" || st === "rejected" ? "badge-busy" : "badge-pending");
+        var label = st === "confirmed" ? "Confirmed · Active" : st;
+        return '<div class="card ' + cls + '">' +
+          '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span>' +
+          '<div class="meta">' + new Date(r.startTime).toLocaleString() + ' → ' + new Date(r.expectedReturn).toLocaleString() + '</div></div>' +
+          '<span class="badge ' + bCls + '">' + esc(label) + '</span></div>' +
+          '<div class="meta">Estimated Total: <b style="color:var(--gold);">MVR ' + Number(r.estimatedTotal || 0).toLocaleString() + '</b></div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function previewDoc(input, imgId, photoKey) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var imgObj = new Image();
+        imgObj.onload = function() {
+          var maxW = 480;
+          var scale = Math.min(1, maxW / imgObj.width);
+          var c = document.createElement("canvas");
+          c.width = Math.round(imgObj.width * scale);
+          c.height = Math.round(imgObj.height * scale);
+          c.getContext("2d").drawImage(imgObj, 0, 0, c.width, c.height);
+          var dataUrl = c.toDataURL("image/jpeg", 0.65);
+          state.kycPhotos[photoKey] = dataUrl;
+          var prev = document.getElementById(imgId);
+          prev.src = dataUrl;
+          prev.style.display = "block";
+        };
+        imgObj.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveAccountProfile() {
+      var name = document.getElementById("accName").value.trim();
+      var phone = document.getElementById("accPhone").value.trim();
+      var idNo = document.getElementById("accIdNo").value.trim();
+      var licNo = document.getElementById("accLicenseNo").value.trim();
+      if (!name || !phone || !idNo || !licNo) {
+        alert("Please fill in Name, Mobile, ID Card/Passport No., and Driving License No.");
+        return;
+      }
+      var key = phone.replace(/[^\d]/g, "") || name;
+      var prof = {
+        name: name,
+        phone: phone,
+        idNo: idNo,
+        licenseNo: licNo,
+        idPhoto: state.kycPhotos.idPhoto || "",
+        licensePhoto: state.kycPhotos.licensePhoto || "",
+        selfiePhoto: state.kycPhotos.selfiePhoto || "",
+        status: state.kycStatus === "approved" ? "approved" : "pending",
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem("maasey_cust_profile", JSON.stringify({
+        name: name, phone: phone, idNo: idNo, licenseNo: licNo, status: prof.status
+      }));
+      db.collection("customers").doc(key).set(prof, { merge: true }).then(function() {
+        state.kycStatus = prof.status;
+        updateKycUI();
+        subscribeCustomerKyc(phone);
+        alert("Verification submitted! Admin will approve your KYC shortly.");
+      }).catch(function(err) {
+        alert("Save error: " + err.message);
+      });
+    }
+
+    function loadAccountProfile() {
+      var saved = JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      if (saved.name) document.getElementById("accName").value = saved.name;
+      if (saved.phone) {
+        document.getElementById("accPhone").value = saved.phone;
+        subscribeCustomerKyc(saved.phone);
+      }
+      if (saved.idNo) document.getElementById("accIdNo").value = saved.idNo;
+      if (saved.licenseNo) document.getElementById("accLicenseNo").value = saved.licenseNo;
+      if (saved.status) state.kycStatus = saved.status;
+      updateKycUI();
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
+      document.getElementById("tab-" + tab).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(function(n) { n.classList.remove("active"); });
+      if (btn) btn.classList.add("active");
+    }
+
+    initDates();
+    loadAccountProfile();
+
+    db.collection("config").doc("main").onSnapshot(function(snap) {
+      if (snap.exists) {
+        state.settings = snap.data();
+        document.getElementById("hdrBizName").textContent = state.settings.bizName || "MaaSeY RenTals";
+        var raw = String(state.settings.bizPhone || "7380308").replace(/[^\d+]/g, "");
+        var tel = raw.indexOf("+") === 0 ? raw : (raw.length === 7 ? "+960" + raw : raw);
+        document.getElementById("callSupportBtn").href = "tel:" + tel;
+      }
+    });
+
+    db.collection("bikes").onSnapshot(function(snap) {
+      setSyncBadge(snap.metadata.fromCache ? "● Offline Cache" : "● Live Fleet", snap.metadata.fromCache ? "" : "ok");
+      state.bikes = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); });
+      renderBikes();
+    }, function(err) {
+      setSyncBadge("● Sync Error", "err");
+    });
+
+    db.collection("rentals").onSnapshot(function(snap) {
+      state.rentals = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); });
+      renderBikes();
+    });
+
+    db.collection("bookingRequests").onSnapshot(function(snap) {
+      state.requests = snap.docs.map(function(d) { return Object.assign({}, d.data(), { id: d.id }); })
+        .sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+      renderBookings();
+    });
+  </script>
+</body>
+</html>
