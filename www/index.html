@@ -218,6 +218,40 @@
     .chat-msg.me { align-self:flex-end; background:rgba(234,179,8,0.18); border:1px solid rgba(234,179,8,0.4); color:#fef9c3; }
     .chat-msg.them { align-self:flex-start; background:#1c222e; border:1px solid var(--border); color:#f3f4f6; }
     .chat-meta { font-size:10px; color:var(--muted); margin-top:3px; }
+    .bike-hcard { display:flex; gap:12px; align-items:stretch; }
+    .bike-thumb { width:94px; height:94px; border-radius:12px; object-fit:cover; flex-shrink:0; border:1px solid var(--border); background:#111520; }
+    .bike-thumb-empty { width:94px; height:94px; border-radius:12px; flex-shrink:0; border:1px dashed var(--border); background:#111520; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; text-align:center; padding:6px; }
+    .bike-info { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; }
+    .bike-brand { font-size:10px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase; color:var(--gold); }
+    .bike-name { font-size:15px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+    .bike-price-col { text-align:right; flex-shrink:0; }
+    .bike-price-amt { font-size:15px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
+    .bike-price-unit { font-size:10px; color:var(--muted); }
+    .bike-specs-row { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:6px; font-size:11px; color:var(--muted); }
+    .loc-pill { background:rgba(255,255,255,0.06); border:1px solid var(--border); border-radius:999px; padding:2px 8px; font-size:10px; font-weight:600; color:#cbd5e1; white-space:nowrap; }
+    .chip-bar { display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; margin-bottom:10px; scrollbar-width:none; }
+    .chip-bar::-webkit-scrollbar { display:none; }
+    .chip-btn { background:#151922; border:1px solid var(--border); color:var(--muted); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; white-space:nowrap; cursor:pointer; }
+    .chip-btn.active { border-color:var(--gold); color:var(--gold); background:rgba(234,179,8,0.12); }
+      .spotlight-strip { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; -ms-overflow-style:none; scrollbar-width:none; }
+    .spotlight-strip::-webkit-scrollbar { display:none; }
+    .spotlight-card { flex:0 0 76%; max-width:270px; scroll-snap-align:start; background:#151922; border:1px solid var(--border); border-radius:16px; overflow:hidden; cursor:pointer; transition:border-color 0.2s; }
+    .spotlight-card:hover { border-color:rgba(234,179,8,0.55); }
+    .showcase-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
+    .showcase-card { background:#151922; border:1px solid var(--border); border-radius:16px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; transition:border-color 0.2s; }
+    .showcase-card:hover { border-color:rgba(234,179,8,0.5); }
+    .showcase-card.accent-avail { border-left:1px solid var(--border); }
+    .showcase-card.accent-busy { border-left:1px solid var(--border); }
+    .showcase-media { position:relative; height:164px; background:#0b0d12; overflow:hidden; }
+    .showcase-media img { width:100%; height:100%; object-fit:cover; display:block; }
+    .showcase-empty { width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px; }
+    .showcase-grad { position:absolute; inset:0; background:linear-gradient(to top, #151922 0%, transparent 55%, rgba(0,0,0,0.35) 100%); pointer-events:none; }
+    .view-toggle { display:inline-flex; background:#151922; border:1px solid var(--border); border-radius:10px; padding:3px; gap:2px; flex-shrink:0; }
+    .view-toggle button { border:none; background:transparent; color:var(--muted); font-size:11px; font-weight:700; padding:5px 9px; border-radius:7px; cursor:pointer; }
+    .view-toggle button.active { background:var(--gold); color:#0b0d12; }
+    .compare-bar { position:fixed; bottom:calc(82px + env(safe-area-inset-bottom)); left:12px; right:12px; max-width:520px; margin:0 auto; background:#171c29; border:1px solid rgba(234,179,8,0.5); border-radius:16px; padding:10px 14px; display:none; align-items:center; justify-content:space-between; gap:10px; z-index:250; box-shadow:0 12px 28px rgba(0,0,0,0.65); }
+    .compare-bar.open { display:flex; }
+    .spec-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:7px; background:#0b0d12; border:1px solid var(--border); font-size:11px; color:#cbd5e1; }
   </style>
 </head>
 <body>
@@ -303,13 +337,16 @@
   <div class="container">
     <!-- TAB 1: BROWSE & SELECT DATES -->
     <div id="tab-browse" class="section active">
-      <div id="kycGateBanner" class="card accent-pending" style="display:none;cursor:pointer;" onclick="switchTab('account', document.querySelectorAll('.nav-item')[2])">
+      <div id="kycGateBanner" class="card accent-pending" style="display:none;cursor:pointer;" onclick="switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">
         <div style="font-size:13px;font-weight:700;color:var(--gold);" id="kycGateTitle">Sign In &amp; Verify KYC to Book</div>
         <div class="meta" style="margin-top:4px;" id="kycGateText">Sign in or sign up in Account and complete KYC verification. Only verified users can book.</div>
       </div>
 
-      <div class="card" style="border-color:rgba(234,179,8,0.35);">
-        <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px;">Select Rental Dates &amp; Time</div>
+      <div class="card" style="border-color:rgba(234,179,8,0.35);padding:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--gold);">📅 Your Ride Dates</div>
+          <div id="durationSummary" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,0.14);color:#86efac;border:1px solid rgba(34,197,94,0.35);"></div>
+        </div>
         <div class="row-2">
           <div class="form-group" style="margin-bottom:0;">
             <label>Pickup</label>
@@ -320,12 +357,40 @@
             <input type="datetime-local" id="searchEnd" onchange="renderBikes()" />
           </div>
         </div>
-        <div id="durationSummary" class="meta" style="margin-top:8px;color:var(--gold);font-weight:600;"></div>
+        <div style="margin-top:8px;">
+          <label>Pickup Area</label>
+          <select id="custLocFilter" onchange="setCustLocFilter(this.value)">
+            <option value="ALL">All Locations</option>
+          </select>
+        </div>
       </div>
 
-      <div class="section-header">
-        <div class="section-title">Available Fleet</div>
-        <span id="availCount" class="meta" style="margin:0;"></span>
+      <div id="custSpotlightSection" style="margin-bottom:14px;">
+        <div class="section-header" style="margin-bottom:8px;">
+          <div class="section-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);">● Ready Now Spotlight</div>
+          <span class="meta" style="margin:0;font-size:11px;">Swipe →</span>
+        </div>
+        <div id="custSpotlightList" class="spotlight-strip"></div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <div id="custModelChips" class="chip-bar" style="margin-bottom:0;flex:1;"></div>
+        <div class="view-toggle">
+          <button type="button" id="btnCustViewCards" class="active" onclick="setCustViewMode('cards')">⊞ Cards</button>
+          <button type="button" id="btnCustViewList" onclick="setCustViewMode('list')">☰ List</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" id="btnCustAvailOnly" class="chip-btn" onclick="toggleCustAvailOnly()">● Available Only</button>
+          <span id="availCount" class="meta" style="margin:0;"></span>
+        </div>
+        <select id="custSortSelect" onchange="setCustSort(this.value)" style="width:auto;padding:6px 10px;font-size:12px;border-radius:10px;">
+          <option value="featured">Sort: Featured</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="cc_desc">Engine: Largest CC</option>
+        </select>
       </div>
       <div id="bikesList"></div>
     </div>
@@ -477,6 +542,75 @@
   </div>
 
   <!-- BOOKING CONFIRMATION MODAL -->
+    <div id="custCompareBar" class="compare-bar">
+    <div style="min-width:0;">
+      <div id="custCompareTitle" style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      <div id="custCompareSub" style="font-size:11px;color:var(--muted);"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="clearCustCompare()">Clear</button>
+      <button type="button" id="btnCustOpenCompare" class="btn btn-primary btn-sm" onclick="openCustCompareModal()" disabled>Compare</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="custBikeDetailModal">
+    <div class="modal" style="padding:0;overflow:hidden;">
+      <div style="position:relative;height:210px;background:#0b0d12;">
+        <img id="cbdImg" src="" alt="Scooter" style="width:100%;height:100%;object-fit:cover;display:block;" />
+        <div class="showcase-grad"></div>
+        <button type="button" onclick="closeCustBikeDetail()" style="position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.65);color:#fff;font-weight:700;cursor:pointer;">✕</button>
+        <span id="cbdStatus" class="badge" style="position:absolute;top:12px;left:12px;"></span>
+        <div style="position:absolute;bottom:12px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;">
+          <div>
+            <div id="cbdBrand" class="bike-brand"></div>
+            <div id="cbdModel" style="font-size:19px;font-weight:800;color:#fff;"></div>
+          </div>
+          <div style="text-align:right;">
+            <div id="cbdRate" style="font-size:17px;font-weight:800;color:#fff;"></div>
+            <div style="font-size:10px;color:var(--muted);">/day</div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:10px;color:var(--muted);">ENGINE</div>
+            <div id="cbdCC" style="font-size:12px;font-weight:700;margin-top:2px;"></div>
+          </div>
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:10px;color:var(--muted);">GEARBOX</div>
+            <div id="cbdTrans" style="font-size:12px;font-weight:700;margin-top:2px;"></div>
+          </div>
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
+            <div style="font-size:10px;color:var(--muted);">PICKUP</div>
+            <div id="cbdLoc" style="font-size:12px;font-weight:700;margin-top:2px;"></div>
+          </div>
+        </div>
+        <div id="cbdTripBox" style="background:#0b0d12;border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
+          <div>
+            <div id="cbdPeriodText" style="font-size:12px;font-weight:700;"></div>
+            <div id="cbdDatesSub" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;color:var(--muted);">EST. TOTAL</div>
+            <div id="cbdTotal" style="font-size:15px;font-weight:800;color:var(--gold);"></div>
+          </div>
+        </div>
+        <div id="cbdActionArea"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="custCompareModal">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-head">
+        <div class="section-title" style="margin:0;">Side-by-Side Comparison</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeCustCompareModal()">Close</button>
+      </div>
+      <div id="custCompareContent" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="bookModal">
     <div class="modal">
       <div class="modal-head">
@@ -836,73 +970,371 @@
       return !busyRental;
     }
 
+    function inferBikeMeta(b) {
+      var m = String(b.model || "Scooter").trim();
+      var brand = (b.brand || "").trim();
+      if (!brand) {
+        var known = ["honda","yamaha","suzuki","vespa","sym","kawasaki","piaggio"];
+        var low = m.toLowerCase();
+        for (var i = 0; i < known.length; i++) {
+          if (low.indexOf(known[i]) !== -1) { brand = known[i].toUpperCase(); break; }
+        }
+        if (!brand) brand = "SCOOTER";
+      }
+      var cc = (b.cc || "").trim();
+      if (!cc) {
+        var cm = m.match(/(\d{2,3})\s*cc/i);
+        cc = cm ? (cm[1] + "cc") : "125cc";
+      }
+      var trans = (b.transmission || "Automatic").trim();
+      var loc = (b.location || "Malé").trim().toUpperCase();
+      return { brand: brand.toUpperCase(), cc: cc, trans: trans, loc: loc };
+    }
+    var _custModelFilter = "All";
+    var _custLocFilter = "ALL";
+    var _custViewMode = "cards";
+    var _custAvailOnly = false;
+    var _custSort = "featured";
+    var _custCompareIds = [];
+
+    function setCustModelFilter(m) { _custModelFilter = m || "All"; renderBikes(); }
+    function setCustLocFilter(loc) { _custLocFilter = loc || "ALL"; renderBikes(); }
+    function setCustSort(s) { _custSort = s || "featured"; renderBikes(); }
+    function setCustViewMode(mode) {
+      _custViewMode = mode === "list" ? "list" : "cards";
+      var bC = document.getElementById("btnCustViewCards");
+      var bL = document.getElementById("btnCustViewList");
+      if (bC && bL) {
+        bC.className = _custViewMode === "cards" ? "active" : "";
+        bL.className = _custViewMode === "list" ? "active" : "";
+      }
+      renderBikes();
+    }
+    function toggleCustAvailOnly() {
+      _custAvailOnly = !_custAvailOnly;
+      var btn = document.getElementById("btnCustAvailOnly");
+      if (btn) btn.className = "chip-btn " + (_custAvailOnly ? "active" : "");
+      renderBikes();
+    }
+    function toggleCustCompare(bikeId, ev) {
+      if (ev) ev.stopPropagation();
+      var idx = _custCompareIds.indexOf(bikeId);
+      if (idx >= 0) _custCompareIds.splice(idx, 1);
+      else {
+        if (_custCompareIds.length >= 2) _custCompareIds.shift();
+        _custCompareIds.push(bikeId);
+      }
+      renderCustCompareBar();
+      renderBikes();
+    }
+    function clearCustCompare() {
+      _custCompareIds = [];
+      renderCustCompareBar();
+      renderBikes();
+    }
+    function renderCustCompareBar() {
+      var bar = document.getElementById("custCompareBar");
+      var title = document.getElementById("custCompareTitle");
+      var sub = document.getElementById("custCompareSub");
+      var btn = document.getElementById("btnCustOpenCompare");
+      if (!bar) return;
+      if (!_custCompareIds.length) { bar.classList.remove("open"); return; }
+      bar.classList.add("open");
+      var names = _custCompareIds.map(function(id) {
+        var bk = state.bikes.find(function(x) { return x.id === id; });
+        return bk ? (bk.model || "Scooter") : "";
+      }).filter(Boolean);
+      if (_custCompareIds.length === 1) {
+        title.textContent = (names[0] || "1 bike") + " selected";
+        sub.textContent = "Tap Compare on 1 more bike";
+        btn.disabled = true;
+      } else {
+        title.textContent = names[0] + " vs " + names[1];
+        sub.textContent = "Ready to compare specs";
+        btn.disabled = false;
+      }
+    }
+    function openCustCompareModal() {
+      if (_custCompareIds.length < 2) return;
+      var range = getSelectedRange();
+      var days = range ? range.days : 1;
+      var el = document.getElementById("custCompareContent");
+      el.innerHTML = _custCompareIds.map(function(id) {
+        var b = state.bikes.find(function(x) { return x.id === id; });
+        if (!b) return "";
+        var meta = inferBikeMeta(b);
+        var rate = Number(b.dailyRate || 250);
+        var avail = range ? isBikeAvailableForRange(b, range) : false;
+        var imgHtml = b.photo
+          ? '<img src="' + esc(b.photo) + '" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:8px;" alt="Scooter" />'
+          : '<div style="width:100%;height:105px;border-radius:10px;background:#151922;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);margin-bottom:8px;">No Photo</div>';
+        return '<div style="background:#0b0d12;border:1px solid var(--border);border-radius:14px;padding:10px;">' +
+          imgHtml +
+          '<div class="bike-brand">' + esc(meta.brand) + '</div>' +
+          '<div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;">' + esc(b.model || "Scooter") + '</div>' +
+          '<div style="font-size:11px;display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--border);padding-top:8px;margin-bottom:10px;">' +
+            '<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Rate</span><b>MVR ' + rate + '/d</b></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">' + days + 'd Total</span><b style="color:var(--gold);">MVR ' + (rate * days).toLocaleString() + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Engine</span><b>' + esc(meta.cc) + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Gearbox</span><b>' + esc(meta.trans) + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Pickup</span><b>' + esc(meta.loc) + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Status</span><b style="color:' + (avail ? '#86efac' : '#fca5a5') + ';">' + (avail ? 'Available' : 'Booked') + '</b></div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm btn-block" onclick="closeCustCompareModal(); openCustBikeDetail(\'' + esc(b.id) + '\')">Select</button>' +
+        '</div>';
+      }).join("");
+      document.getElementById("custCompareModal").classList.add("open");
+    }
+    function closeCustCompareModal() { document.getElementById("custCompareModal").classList.remove("open"); }
+
+    function openCustBikeDetail(bikeId) {
+      var b = state.bikes.find(function(x) { return x.id === bikeId; });
+      if (!b) return;
+      var range = getSelectedRange();
+      var avail = range ? isBikeAvailableForRange(b, range) : false;
+      var meta = inferBikeMeta(b);
+      var rate = Number(b.dailyRate || 250);
+      var days = range ? range.days : 1;
+      var estTotal = rate * days;
+      var isVerified = !!(state.loggedInKey && state.kycStatus === "approved");
+
+      var imgEl = document.getElementById("cbdImg");
+      imgEl.src = b.photo || "";
+      imgEl.style.display = b.photo ? "block" : "none";
+      document.getElementById("cbdBrand").textContent = meta.brand + (b.plate ? " · " + b.plate : "");
+      document.getElementById("cbdModel").textContent = b.model || "Scooter";
+      document.getElementById("cbdRate").textContent = "MVR " + rate;
+      document.getElementById("cbdCC").textContent = meta.cc;
+      document.getElementById("cbdTrans").textContent = meta.trans;
+      document.getElementById("cbdLoc").textContent = meta.loc;
+
+      var stEl = document.getElementById("cbdStatus");
+      stEl.className = "badge " + (avail ? "badge-avail" : "badge-busy");
+      stEl.textContent = avail ? "● Available" : "● Booked";
+
+      var pEl = document.getElementById("cbdPeriodText");
+      var dEl = document.getElementById("cbdDatesSub");
+      var tEl = document.getElementById("cbdTotal");
+      var actEl = document.getElementById("cbdActionArea");
+
+      if (!range) {
+        pEl.style.color = "#fca5a5";
+        pEl.textContent = "Invalid dates selected";
+        dEl.textContent = "Choose return time after pickup";
+        tEl.textContent = "—";
+        actEl.innerHTML = '<button type="button" class="btn btn-secondary btn-block" onclick="closeCustBikeDetail()">Update Dates Above</button>';
+      } else if (!avail) {
+        pEl.style.color = "#fca5a5";
+        pEl.textContent = "Unavailable for selected dates";
+        dEl.textContent = days + (days === 1 ? " day" : " days") + " selected";
+        tEl.textContent = "MVR " + estTotal.toLocaleString();
+        actEl.innerHTML = '<button type="button" class="btn btn-secondary btn-block" disabled>Unavailable</button>';
+      } else {
+        pEl.style.color = "#86efac";
+        pEl.textContent = "✓ Selected period valid";
+        dEl.textContent = new Date(range.startMs).toLocaleDateString() + " → " + new Date(range.endMs).toLocaleDateString() + " (" + days + "d)";
+        tEl.textContent = "MVR " + estTotal.toLocaleString();
+        actEl.innerHTML = isVerified
+          ? '<button type="button" class="btn btn-primary btn-block" onclick="closeCustBikeDetail(); openBookModal(\'' + esc(b.id) + '\')">Select &amp; Rent · MVR ' + estTotal.toLocaleString() + '</button>'
+          : '<button type="button" class="btn btn-primary btn-block" onclick="closeCustBikeDetail(); switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">' + (state.loggedInKey ? 'Verify KYC to Book' : 'Sign In to Book') + '</button>';
+      }
+      document.getElementById("custBikeDetailModal").classList.add("open");
+    }
+    function closeCustBikeDetail() { document.getElementById("custBikeDetailModal").classList.remove("open"); }
+
     function renderBikes() {
       var range = getSelectedRange();
       var durEl = document.getElementById("durationSummary");
       if (!range) {
-        durEl.textContent = "Please choose a return time after pickup.";
+        durEl.style.background = "rgba(239,68,68,0.14)";
+        durEl.style.color = "#fca5a5";
+        durEl.style.borderColor = "rgba(239,68,68,0.35)";
+        durEl.textContent = "● Invalid period (return after pickup)";
         document.getElementById("bikesList").innerHTML = '<div class="empty">Select valid pickup and return dates above.</div>';
+        var sp = document.getElementById("custSpotlightSection");
+        if (sp) sp.style.display = "none";
         return;
       }
-      durEl.textContent = "Duration: " + range.days + (range.days === 1 ? " day" : " days");
+      durEl.style.background = "rgba(34,197,94,0.14)";
+      durEl.style.color = "#86efac";
+      durEl.style.borderColor = "rgba(34,197,94,0.35)";
+      durEl.textContent = "● Selected period valid · " + range.days + (range.days === 1 ? " day" : " days");
+
+      var locSel = document.getElementById("custLocFilter");
+      if (locSel) {
+        var locs = ["ALL"];
+        state.bikes.forEach(function(b) {
+          var l = inferBikeMeta(b).loc;
+          if (locs.indexOf(l) === -1) locs.push(l);
+        });
+        locSel.innerHTML = locs.map(function(l) {
+          return '<option value="' + esc(l) + '"' + (_custLocFilter === l ? ' selected' : '') + '>' + (l === "ALL" ? "All Locations" : esc(l)) + '</option>';
+        }).join("");
+      }
+
+      var chipsEl = document.getElementById("custModelChips");
+      if (chipsEl) {
+        var tags = ["All"];
+        state.bikes.forEach(function(b) {
+          var meta = inferBikeMeta(b);
+          if (tags.indexOf(meta.brand) === -1) tags.push(meta.brand);
+        });
+        chipsEl.innerHTML = tags.map(function(t) {
+          return '<button type="button" class="chip-btn ' + (_custModelFilter === t ? "active" : "") + '" onclick="setCustModelFilter(\'' + esc(t) + '\')">' + esc(t === "All" ? "All Brands" : t) + '</button>';
+        }).join("");
+      }
+
+      // Spotlight Carousel (top available bikes)
+      var spotSec = document.getElementById("custSpotlightSection");
+      var spotList = document.getElementById("custSpotlightList");
+      var readyBikes = state.bikes.filter(function(b) { return isBikeAvailableForRange(b, range); });
+      if (spotSec && spotList) {
+        if (!readyBikes.length) {
+          spotSec.style.display = "none";
+        } else {
+          spotSec.style.display = "block";
+          spotList.innerHTML = readyBikes.slice(0, 5).map(function(b) {
+            var meta = inferBikeMeta(b);
+            var rate = Number(b.dailyRate || 250);
+            var estTotal = rate * range.days;
+            var media = b.photo
+              ? '<img src="' + esc(b.photo) + '" style="width:100%;height:132px;object-fit:cover;display:block;" alt="' + esc(b.model || "Scooter") + '" />'
+              : '<div style="width:100%;height:132px;background:#0b0d12;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">No Photo</div>';
+            return '<div class="spotlight-card" onclick="openCustBikeDetail(\'' + esc(b.id) + '\')">' +
+              '<div style="position:relative;height:132px;background:#0b0d12;overflow:hidden;">' +
+                media +
+                '<div class="showcase-grad"></div>' +
+                '<span style="position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:var(--gold);color:#0b0d12;">READY NOW</span>' +
+                '<span class="loc-pill" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.72);">📍 ' + esc(meta.loc) + '</span>' +
+              '</div>' +
+              '<div style="padding:10px 12px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
+                  '<div style="min-width:0;">' +
+                    '<div class="bike-brand">' + esc(meta.brand) + '</div>' +
+                    '<div class="bike-name" style="font-size:14px;">' + esc(b.model || "Scooter") + '</div>' +
+                  '</div>' +
+                  '<div style="text-align:right;flex-shrink:0;">' +
+                    '<div style="font-size:14px;font-weight:800;">MVR ' + rate + '</div>' +
+                    '<div style="font-size:10px;color:var(--muted);">/day</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;font-size:11px;">' +
+                  '<span style="color:var(--muted);">⚡ ' + esc(meta.cc) + ' · ' + esc(meta.trans) + '</span>' +
+                  '<b style="color:#86efac;">MVR ' + estTotal.toLocaleString() + ' total</b>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          }).join("");
+        }
+      }
 
       var isVerified = !!(state.loggedInKey && state.kycStatus === "approved");
       var availCount = 0;
-      var html = state.bikes.map(function(b) {
+      var filtered = state.bikes.filter(function(b) {
+        var meta = inferBikeMeta(b);
+        if (_custModelFilter !== "All" && meta.brand !== _custModelFilter) return false;
+        if (_custLocFilter !== "ALL" && meta.loc !== _custLocFilter) return false;
+        if (_custAvailOnly && !isBikeAvailableForRange(b, range)) return false;
+        return true;
+      });
+      if (_custSort === "price_asc") filtered.sort(function(a, b) { return Number(a.dailyRate || 250) - Number(b.dailyRate || 250); });
+      else if (_custSort === "price_desc") filtered.sort(function(a, b) { return Number(b.dailyRate || 250) - Number(a.dailyRate || 250); });
+      else if (_custSort === "cc_desc") filtered.sort(function(a, b) { return parseInt(inferBikeMeta(b).cc, 10) - parseInt(inferBikeMeta(a).cc, 10); });
+      else filtered.sort(function(a, b) { return (isBikeAvailableForRange(b, range) ? 1 : 0) - (isBikeAvailableForRange(a, range) ? 1 : 0); });
+
+      var listEl = document.getElementById("bikesList");
+      listEl.className = _custViewMode === "cards" && filtered.length ? "showcase-grid" : "";
+
+      var html = filtered.map(function(b) {
         var avail = isBikeAvailableForRange(b, range);
         if (avail) availCount++;
         var rate = Number(b.dailyRate || 250);
         var estTotal = rate * range.days;
-
-        var today0 = new Date(); today0.setHours(0, 0, 0, 0);
-        var strip = "";
-        for (var i = 0; i < 7; i++) {
-          var cs = today0.getTime() + (i * 86400000);
-          var ce = cs + 86400000;
-          var dt = new Date(cs);
-          var booked = state.rentals.some(function(r) {
-            if (r.status !== "active") return false;
-            if (r.bikeId !== b.id && !(b.plate && r.bikePlate === b.plate)) return false;
-            var rs = r.startTime ? new Date(r.startTime).getTime() : 0;
-            var re = r.expectedReturn ? new Date(r.expectedReturn).getTime() : ce;
-            return rs < ce && re > cs;
-          });
-          strip += '<div style="flex:1;text-align:center;background:' + (booked ? '#7f1d1d' : '#14532d') +
-            ';border:1px solid ' + (booked ? '#ef4444' : '#22c55e') + ';border-radius:5px;padding:3px 0;font-size:10px;color:#fff;">' +
-            dt.getDate() + '</div>';
-        }
+        var meta = inferBikeMeta(b);
+        var isCompared = _custCompareIds.indexOf(b.id) !== -1;
 
         var btnHtml = !avail
-          ? '<button type="button" class="btn btn-primary" disabled>Unavailable</button>'
+          ? '<button type="button" class="btn btn-secondary btn-sm" disabled>Unavailable</button>'
           : (isVerified
-            ? '<button type="button" class="btn btn-primary" onclick="openBookModal(\'' + esc(b.id) + '\')">Select &amp; Rent</button>'
-            : '<button type="button" class="btn btn-secondary" style="border-color:var(--gold);color:var(--gold);" onclick="switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">' + (state.loggedInKey ? 'Verify KYC to Book' : 'Sign In to Book') + '</button>');
+            ? '<button type="button" class="btn btn-primary btn-sm" onclick="event.stopPropagation(); openBookModal(\'' + esc(b.id) + '\')">Select &amp; Rent</button>'
+            : '<button type="button" class="btn btn-secondary btn-sm" style="border-color:var(--gold);color:var(--gold);" onclick="event.stopPropagation(); switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">' + (state.loggedInKey ? 'Verify KYC' : 'Sign In') + '</button>');
 
-        var photoHtml = b.photo
-          ? '<img src="' + esc(b.photo) + '" style="width:100%;height:170px;object-fit:cover;border-radius:10px;margin-bottom:10px;border:1px solid var(--border);" alt="' + esc(b.model || "Scooter") + '" />'
-          : '<div style="width:100%;height:96px;border-radius:10px;margin-bottom:10px;border:1px dashed var(--border);background:var(--card-alt);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;">No photo uploaded yet</div>';
+        if (_custViewMode === "list") {
+          var thumbHtml = b.photo
+            ? '<img src="' + esc(b.photo) + '" class="bike-thumb" alt="' + esc(b.model || "Scooter") + '" />'
+            : '<div class="bike-thumb-empty">No Photo</div>';
+          return '<div class="card ' + (avail ? "accent-avail" : "accent-busy") + '" style="cursor:pointer;" onclick="openCustBikeDetail(\'' + esc(b.id) + '\')">' +
+            '<div class="bike-hcard">' +
+              thumbHtml +
+              '<div class="bike-info">' +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+                  '<div style="min-width:0;">' +
+                    '<div class="bike-brand">' + esc(meta.brand) + (b.plate ? ' · ' + esc(b.plate) : '') + '</div>' +
+                    '<div class="bike-name">' + esc(b.model || "Scooter") + '</div>' +
+                  '</div>' +
+                  '<div class="bike-price-col">' +
+                    '<div class="bike-price-amt">MVR ' + rate + '</div>' +
+                    '<div class="bike-price-unit">/day</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;">' +
+                  '<span class="badge ' + (avail ? "badge-avail" : "badge-busy") + '" style="font-size:10px;padding:2px 7px;">' + (avail ? "● Available" : "● Booked") + '</span>' +
+                '</div>' +
+                '<div class="bike-specs-row">' +
+                  '<span>⚡ ' + esc(meta.cc) + ' &nbsp;·&nbsp; ' + esc(meta.trans) + '</span>' +
+                  '<span class="loc-pill">📍 ' + esc(meta.loc) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">' +
+              '<div style="font-size:11px;color:var(--muted);">Est. (' + range.days + 'd): <b style="color:var(--gold);">MVR ' + estTotal.toLocaleString() + '</b></div>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="btn btn-secondary btn-sm" style="' + (isCompared ? 'border-color:var(--gold);color:var(--gold);' : '') + '" onclick="toggleCustCompare(\'' + esc(b.id) + '\', event)">' + (isCompared ? '✓' : '⚖️') + '</button>' +
+                btnHtml +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }
 
-        return '<div class="card ' + (avail ? "accent-avail" : "accent-busy") + '">' +
-          photoHtml +
-          '<div class="card-top">' +
-            '<div><strong>' + esc(b.model || "Scooter") + '</strong><span class="plate-pill">' + esc(b.plate) + '</span>' +
-            '<div class="meta">MVR ' + rate + '/day · <span style="color:var(--gold);cursor:pointer;" onclick="var el=document.getElementById(\'cdet-' + esc(b.id) + '\');el.style.display=el.style.display===\'none\'?\'block\':\'none\';">Details ▾</span></div></div>' +
-            '<span class="badge ' + (avail ? "badge-avail" : "badge-busy") + '">' + (avail ? "Available" : "Booked") + '</span>' +
+        var mediaHtml = b.photo
+          ? '<img src="' + esc(b.photo) + '" alt="' + esc(b.model || "Scooter") + '" />'
+          : '<div class="showcase-empty">No Photo</div>';
+        return '<div class="showcase-card ' + (avail ? "accent-avail" : "accent-busy") + '" onclick="openCustBikeDetail(\'' + esc(b.id) + '\')">' +
+          '<div class="showcase-media">' +
+            mediaHtml +
+            '<div class="showcase-grad"></div>' +
+            '<span class="badge ' + (avail ? "badge-avail" : "badge-busy") + '" style="position:absolute;top:10px;left:10px;font-size:10px;padding:3px 8px;">' + (avail ? "● Available" : "● Booked") + '</span>' +
+            '<span class="loc-pill" style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.72);">📍 ' + esc(meta.loc) + '</span>' +
           '</div>' +
-          '<div id="cdet-' + esc(b.id) + '" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">' +
-            '<div class="meta" style="margin-top:0;margin-bottom:6px;">Security Deposit: <b>MVR 500</b> · Rate: <b>MVR ' + rate + '/day</b></div>' +
-            '<div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Next 7 Days (Green = Free · Red = Booked)</div>' +
-            '<div style="display:flex;gap:4px;">' + strip + '</div>' +
-          '</div>' +
-          '<div class="price-row">' +
-            '<div><div style="font-size:11px;color:var(--muted);">Est. Total (' + range.days + 'd)</div><div class="price-big">MVR ' + estTotal.toLocaleString() + '</div></div>' +
-            btnHtml +
+          '<div style="padding:12px 13px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+                '<div style="min-width:0;">' +
+                  '<div class="bike-brand">' + esc(meta.brand) + (b.plate ? ' · ' + esc(b.plate) : '') + '</div>' +
+                  '<div class="bike-name" style="font-size:16px;">' + esc(b.model || "Scooter") + '</div>' +
+                '</div>' +
+                '<div class="bike-price-col">' +
+                  '<div class="bike-price-amt" style="font-size:16px;">MVR ' + rate + '</div>' +
+                  '<div class="bike-price-unit">/day</div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' +
+                '<span class="spec-chip">⚡ ' + esc(meta.cc) + '</span>' +
+                '<span class="spec-chip">⚙️ ' + esc(meta.trans) + '</span>' +
+                '<span class="spec-chip" style="color:var(--gold);border-color:rgba(234,179,8,0.3);">MVR ' + estTotal.toLocaleString() + ' (' + range.days + 'd)</span>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">' +
+              '<button type="button" class="btn btn-secondary btn-sm" style="' + (isCompared ? 'border-color:var(--gold);color:var(--gold);' : '') + '" onclick="toggleCustCompare(\'' + esc(b.id) + '\', event)">' + (isCompared ? '✓ Comparing' : '⚖️ Compare') + '</button>' +
+              btnHtml +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join("");
 
-      document.getElementById("availCount").textContent = availCount + " of " + state.bikes.length + " available";
-      document.getElementById("bikesList").innerHTML = html || '<div class="empty">No scooters listed yet.</div>';
+      document.getElementById("availCount").textContent = availCount + " of " + filtered.length + " available";
+      listEl.innerHTML = html || '<div class="empty">No scooters match these filters.</div>';
+      renderCustCompareBar();
     }
 
     function openBookModal(bikeId) {
@@ -921,7 +1353,7 @@
         (b.photo ? '<img src="' + esc(b.photo) + '" style="width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:8px;border:1px solid var(--border);" alt="Scooter" />' : '') +
         '<strong>' + esc(b.model) + '</strong><span class="plate-pill">' + esc(b.plate) + '</span>' +
         '<div class="meta">' + new Date(range.startMs).toLocaleString() + ' → ' + new Date(range.endMs).toLocaleString() +
-        '<br/>Total (' + range.days + 'd): <b style="color:var(--gold);">MVR ' + total + '</b> · Deposit: <b>MVR 500</b></div>';
+        '<br/>Total (' + range.days + 'd): <b style="color:var(--gold);">MVR ' + total + '</b></div>';
 
       var saved = state.userDoc || JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
       document.getElementById("bkName").value = saved.name || "";
@@ -963,7 +1395,6 @@
         expectedReturn: new Date(range.endMs).toISOString(),
         days: range.days,
         estimatedTotal: total,
-        deposit: 500,
         status: "pending",
         createdAt: new Date().toISOString()
       }).then(function(docRef) {
