@@ -18,14 +18,15 @@ jobs:
           java-version: '21'
       - name: Setup Capacitor & Build Debug APK
         run: |
+          if [ ! -d www ]; then mkdir -p www; fi
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 --legacy-peer-deps
           npx cap add android
           npx cap sync android
           npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b0d12' --iconBackgroundColorDark '#0b0d12' || true
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
