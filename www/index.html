@@ -992,16 +992,25 @@
       }
       box.innerHTML = mine.map(function(r) {
         var st = String(r.status || "pending").toLowerCase();
-        var cls = st === "confirmed" || st === "approved" ? "accent-avail" : (st === "cancelled" || st === "rejected" ? "accent-busy" : "accent-pending");
-        var bCls = st === "confirmed" || st === "approved" ? "badge-avail" : (st === "cancelled" || st === "rejected" ? "badge-busy" : "badge-pending");
-        var label = st === "confirmed" ? "Confirmed · Active" : st;
+        var ho = String(r.handoverStatus || "").toLowerCase();
+        var isConfirmed = st === "confirmed" || st === "approved";
+        var isCompleted = st === "completed" || ho === "approved";
+        var cls = isCompleted ? "accent-avail" : (isConfirmed ? "accent-avail" : (st === "cancelled" || st === "rejected" ? "accent-busy" : "accent-pending"));
+        var bCls = isCompleted ? "badge-avail" : (isConfirmed ? "badge-avail" : (st === "cancelled" || st === "rejected" ? "badge-busy" : "badge-pending"));
+        var label = isCompleted ? "Completed · Handed Over ✓" : (ho === "pending_approval" ? "Handover Pending" : (st === "confirmed" ? "Confirmed · Active" : st));
         return '<div class="card ' + cls + '">' +
           '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span>' +
           '<div class="meta">' + new Date(r.startTime).toLocaleString() + ' → ' + new Date(r.expectedReturn).toLocaleString() + '</div></div>' +
           '<span class="badge ' + bCls + '">' + esc(label) + '</span></div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;">' +
+          (r.cancelReason ? '<div class="meta" style="margin-top:4px;color:var(--danger);">Cancel Reason: ' + esc(r.cancelReason) + (r.cancelledBy ? ' (' + esc(r.cancelledBy) + ')' : '') + '</div>' : '') +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
             '<div class="meta" style="margin:0;">Estimated Total: <b style="color:var(--gold);">MVR ' + Number(r.estimatedTotal || 0).toLocaleString() + '</b></div>' +
-            '<button type="button" class="btn btn-secondary btn-sm" onclick="openCustChatForReq(\'' + esc(r.id) + '\')">💬 ' + (st === "confirmed" || st === "approved" ? "Chat" : "Messages") + '</button>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              (st === "pending" ? '<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);border-color:rgba(239,68,68,0.4);" onclick="openCancelBookingModal(\'' + esc(r.id) + '\')">Cancel</button>' : '') +
+              (isConfirmed && ho !== "pending_approval" && ho !== "approved" ? '<button type="button" class="btn btn-primary btn-sm" onclick="requestBikeHandover(\'' + esc(r.id) + '\')">🤝 Hand Over Bike</button>' : '') +
+              (isConfirmed && ho === "pending_approval" ? '<span class="badge badge-pending" style="align-self:center;">⏳ Awaiting Handover Approval</span>' : '') +
+              '<button type="button" class="btn btn-secondary btn-sm" onclick="openCustChatForReq(\'' + esc(r.id) + '\')">💬 ' + (isConfirmed || isCompleted ? "Chat" : "Messages") + '</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join("");
@@ -1040,6 +1049,85 @@
     var _activeCustChatId = null;
     var _custChatUnsub = null;
     var _custChatSnapReady = false;
+
+
+
+    function requestBikeHandover(reqId) {
+      var r = (state.requests || []).find(function(x) { return x.id === reqId; });
+      if (!r) return;
+      var st = String(r.status || "pending").toLowerCase();
+      if ((st === "confirmed" || st === "approved") && r.handoverStatus !== "approved") {
+        alert("You cannot cancel an active booking until you hand over the bike and Admin approves it.");
+        return;
+      }
+      if (!confirm("Hand over " + (r.bikeModel || "this bike") + " back to MaaSeY RenTals now?")) return;
+      db.collection("bookingRequests").doc(reqId).update({
+        handoverStatus: "pending_approval",
+        handoverRequestedAt: new Date().toISOString()
+      }).then(function() {
+        return db.collection("bookingRequests").doc(reqId).collection("messages").add({
+          senderRole: "customer",
+          senderName: r.custName || "Customer",
+          text: "🤝 Bike Handover Requested — Please inspect and approve the handover.",
+          createdAt: new Date().toISOString()
+        });
+      }).catch(function(err) {
+        alert("Handover request failed: " + err.message);
+      });
+    }
+
+    var _cancelTargetReqId = null;
+    function openCancelBookingModal(reqId) {
+      var r = (state.requests || []).find(function(x) { return x.id === reqId; });
+      if (!r) return;
+      _cancelTargetReqId = reqId;
+      document.getElementById("cancelBookingSummary").textContent = (r.bikeModel || "Scooter") + (r.bikePlate ? " (" + r.bikePlate + ")" : "") + " · " + new Date(r.startTime).toLocaleDateString();
+      document.getElementById("cancelReasonInput").value = "";
+      document.getElementById("cancelBookingModal").classList.add("open");
+    }
+    function closeCancelBookingModal() {
+      _cancelTargetReqId = null;
+      document.getElementById("cancelBookingModal").classList.remove("open");
+    }
+    function submitCustCancelBooking() {
+      if (!_cancelTargetReqId) return;
+      var reason = (document.getElementById("cancelReasonInput").value || "").trim();
+      if (!reason) {
+        alert("Please specify why you are cancelling this booking.");
+        return;
+      }
+      var reqId = _cancelTargetReqId;
+      var r = (state.requests || []).find(function(x) { return x.id === reqId; });
+      var btn = document.getElementById("btnConfirmCustCancel");
+      btn.disabled = true;
+      db.collection("bookingRequests").doc(reqId).update({
+        status: "cancelled",
+        cancelReason: reason,
+        cancelledBy: "customer",
+        cancelledAt: new Date().toISOString()
+      }).then(function() {
+        // Free linked active rental & bike if already confirmed
+        var linked = (state.rentals || []).filter(function(rt) { return rt.bookingRequestId === reqId && rt.status === "active"; });
+        linked.forEach(function(rt) {
+          db.collection("rentals").doc(rt.id).update({ status: "cancelled", cancelReason: reason, cancelledBy: "customer", cancelledAt: new Date().toISOString() }).catch(function(){});
+        });
+        if (r && r.bikeId) {
+          db.collection("bikes").doc(r.bikeId).update({ status: "available" }).catch(function(){});
+        }
+        return db.collection("bookingRequests").doc(reqId).collection("messages").add({
+          senderRole: "customer",
+          senderName: (r && r.custName) || "Customer",
+          text: "Booking Cancelled by Customer\nReason: " + reason,
+          createdAt: new Date().toISOString()
+        });
+      }).then(function() {
+        btn.disabled = false;
+        closeCancelBookingModal();
+      }).catch(function(err) {
+        btn.disabled = false;
+        alert("Could not cancel booking: " + err.message);
+      });
+    }
 
     function toggleCustBookingSub(view) {
       _custSubView = view;
@@ -1447,8 +1535,7 @@
             id: _notifIdCounter,
             title: title,
             body: body,
-            channelId: "maasey-alerts",
-            schedule: { at: new Date(Date.now() + 200) }
+            channelId: "maasey-alerts"
           }]
         }).catch(function(){});
         return;
@@ -1471,6 +1558,26 @@
       }
     })();
 
+
+    function refreshCustLiveFromServer() {
+      try {
+        if (!db) return;
+        db.collection("bookingRequests").get({ source: "server" }).catch(function(){});
+        if (state.loggedInKey) db.collection("customers").doc(state.loggedInKey).get({ source: "server" }).catch(function(){});
+      } catch(e) {}
+    }
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "visible") refreshCustLiveFromServer();
+    });
+    setInterval(function() {
+      if (document.visibilityState === "hidden") refreshCustLiveFromServer();
+    }, 15000);
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      window.Capacitor.Plugins.App.addListener("appStateChange", function(st) {
+        if (st && st.isActive) refreshCustLiveFromServer();
+      });
+    }
+
     var _custReqSnapReady = false;
     var _knownReqStatuses = {};
     db.collection("bookingRequests").onSnapshot(function(snap) {
@@ -1482,6 +1589,8 @@
         if (_custReqSnapReady && mine && _knownReqStatuses[id] && _knownReqStatuses[id] !== st) {
           if (st === "confirmed") {
             sendAppNotification("Booking Confirmed ✓", "Your booking for " + (d.bikeModel || d.bikeName || "your scooter") + " is confirmed!");
+          } else if (st === "completed" || d.handoverStatus === "approved") {
+            sendAppNotification("Handover Approved ✓", "Your bike handover for " + (d.bikeModel || "your scooter") + " is approved.");
           } else if (st === "rejected") {
             sendAppNotification("Booking Declined", "Your booking request for " + (d.bikeModel || d.bikeName || "your scooter") + " was declined.");
           }
@@ -1495,5 +1604,21 @@
       syncCustChatNotifWatchers();
     });
 </script>
+
+  <!-- Cancel Booking Modal -->
+  <div class="modal-backdrop" id="cancelBookingModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="color:var(--danger);font-size:17px;">Cancel Booking</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeCancelBookingModal()">Close</button>
+      </div>
+      <div id="cancelBookingSummary" class="meta" style="margin-bottom:12px;color:var(--text);"></div>
+      <div class="form-group">
+        <label>Reason for Cancelling (Required)</label>
+        <textarea id="cancelReasonInput" rows="3" placeholder="Please specify why you are cancelling this booking..."></textarea>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="btnConfirmCustCancel" style="background:var(--danger);color:#fff;" onclick="submitCustCancelBooking()">Confirm Cancellation</button>
+    </div>
+  </div>
 </body>
 </html>
