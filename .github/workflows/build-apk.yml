@@ -19,9 +19,10 @@ jobs:
       - name: Setup Capacitor & Build Debug APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
           npx cap add android
           npx cap sync android
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b0d12' --iconBackgroundColorDark '#0b0d12' || true
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
