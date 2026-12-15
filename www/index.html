@@ -8,7 +8,59 @@
   <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b0d12" />
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
+    function setCustAppearance(mode) {
+      var isLight = mode === "light";
+      document.body.classList.toggle("theme-light", isLight);
+      try { localStorage.setItem("maasey_cust_theme", isLight ? "light" : "dark"); } catch (e) {}
+      var bD = document.getElementById("btnModeDark");
+      var bL = document.getElementById("btnModeLight");
+      if (bD && bL) {
+        bD.className = isLight ? "" : "active";
+        bL.className = isLight ? "active" : "";
+      }
+    }
+    try {
+      if (localStorage.getItem("maasey_cust_theme") === "light") setCustAppearance("light");
+    } catch (e) {}
+
+    function openProfileSheetModal(kind) {
+      var t = document.getElementById("pimTitle");
+      var b = document.getElementById("pimBody");
+      if (!t || !b) return;
+      if (kind === "stats") {
+        t.textContent = "My Stats";
+        var myReqs = (state.requests || []);
+        var totalSpent = myReqs.filter(function(r){ return r.status === "confirmed" || r.status === "completed"; })
+          .reduce(function(s, r){ return s + Number(r.estTotal || 0); }, 0);
+        var totalDays = myReqs.filter(function(r){ return r.status === "confirmed" || r.status === "completed"; })
+          .reduce(function(s, r){ return s + Number(r.days || 0); }, 0);
+        b.textContent = "Total Bookings: " + myReqs.length + "\nCompleted / Active Days: " + totalDays + " days\nTotal Spend: MVR " + totalSpent.toLocaleString();
+      } else if (kind === "badges") {
+        t.textContent = "My Badges";
+        b.textContent = state.kycStatus === "approved"
+          ? "✓ Verified Renter (KYC Approved)\nReady to book any available scooter instantly."
+          : "Complete KYC verification in Personal Information to unlock your Verified Renter badge.";
+      } else if (kind === "how") {
+        t.textContent = "How MaaSeY RenTals Works";
+        b.textContent = "1. Pick your ride dates and choose an available scooter.\n2. Tap BOOK THIS BIKE (no security deposit required).\n3. Once confirmed, chat & send payment in Messages, then tap Hand Over Bike when returning.";
+      } else if (kind === "support") {
+        t.textContent = "Help & Support";
+        b.innerHTML = 'Need help with a booking or handover? Message us in the <b>My Bookings → Messages</b> tab or call us directly:<br/><br/><a class="btn btn-primary btn-block" href="tel:+9607380308">Call +960 738-0308</a>';
+      } else if (kind === "privacy") {
+        t.textContent = "Privacy Policy";
+        b.textContent = "Your National ID, driving license, and selfie are used strictly for renter verification and are never shared with third parties.";
+      } else if (kind === "terms") {
+        t.textContent = "Terms & Conditions";
+        b.textContent = "• Valid Maldivian or international driving license required.\n• No security deposit required.\n• Active rentals cannot be cancelled until the bike is handed over and approved by MaaSeY RenTals.";
+      } else if (kind === "about") {
+        t.textContent = "About MaaSeY RenTals";
+        b.textContent = "MaaSeY RenTals — Malé & Hulhumalé Scooter Rentals.\nObsidian & Gold Edition.";
+      }
+      document.getElementById("profileInfoModal").classList.add("open");
+    }
+
+  </script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     :root {
@@ -252,6 +304,23 @@
     .compare-bar { position:fixed; bottom:calc(82px + env(safe-area-inset-bottom)); left:12px; right:12px; max-width:520px; margin:0 auto; background:#171c29; border:1px solid rgba(234,179,8,0.5); border-radius:16px; padding:10px 14px; display:none; align-items:center; justify-content:space-between; gap:10px; z-index:250; box-shadow:0 12px 28px rgba(0,0,0,0.65); }
     .compare-bar.open { display:flex; }
     .spec-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:7px; background:#0b0d12; border:1px solid var(--border); font-size:11px; color:#cbd5e1; }
+      body.theme-light {
+      --bg: #f1f5f9; --card: #ffffff; --card-alt: #f8fafc; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    }
+    body.theme-light header { background: rgba(255, 255, 255, 0.94); }
+    body.theme-light nav.bottom-nav { background: rgba(255, 255, 255, 0.94); border-color: rgba(234, 179, 8, 0.35); }
+    body.theme-light .showcase-card, body.theme-light .spotlight-card { background: #ffffff; border-color: #e2e8f0; }
+    body.theme-light .spec-chip { background: #f8fafc; color: #334155; }
+    .prof-hero { position: relative; overflow: hidden; text-align: center; padding: 22px 16px 18px; }
+    .prof-avatar { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, #facc15, #eab308); color: #0b0d12; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto; border: 3px solid rgba(234, 179, 8, 0.45); box-shadow: 0 8px 22px rgba(234, 179, 8, 0.22); }
+    .prof-group { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+    .prof-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 15px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .prof-row:last-child { border-bottom: none; }
+    .prof-row-left { display: flex; align-items: center; gap: 11px; font-size: 14px; font-weight: 500; color: var(--text); }
+    .prof-row-ico { color: var(--gold); font-size: 16px; width: 20px; text-align: center; }
+    .mode-pill { display: inline-flex; gap: 6px; }
+    .mode-pill button { border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+    .mode-pill button.active { border-color: var(--gold); background: var(--gold-dim); color: var(--gold); }
   </style>
 </head>
 <body>
@@ -472,72 +541,150 @@
 
       <!-- PROFILE VIEW (shown once signed in or signed up) -->
       <div id="accountProfileView" style="display:none;">
-        <div class="section-header">
-          <div class="section-title">My Profile</div>
-          <button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="handleSignOut()">Sign Out</button>
-        </div>
-
-        <!-- USER INFORMATION SUMMARY -->
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <span style="font-weight:700;color:var(--gold);">User Information</span>
-            <span id="kycBadge" class="badge badge-pending">Not Submitted</span>
-          </div>
-          <div class="info-row"><span style="color:var(--muted);">Full Name</span><b id="profViewName">-</b></div>
-          <div class="info-row"><span style="color:var(--muted);">Mobile / Viber</span><b id="profViewPhone">-</b></div>
-          <div class="info-row"><span style="color:var(--muted);">ID / Passport No.</span><b id="profViewIdNo">-</b></div>
-          <div class="info-row"><span style="color:var(--muted);">Driving License</span><b id="profViewLicNo">-</b></div>
-        </div>
-
-        <!-- KYC & DETAILS UPDATE -->
-        <button type="button" class="btn btn-secondary btn-block" style="justify-content:space-between;margin-bottom:10px;" onclick="var c=document.getElementById('kycFormCard');c.style.display=c.style.display==='none'?'block':'none';">Update Details &amp; KYC Verification <span>▾</span></button>
-        <div class="card" id="kycFormCard" style="display:none;">
-          <div class="form-group"><label>Full Name</label><input type="text" id="accName" placeholder="Your Full Name" /></div>
-          <div class="row-2">
-            <div class="form-group"><label>Mobile / Viber</label><input type="tel" id="accPhone" readonly style="opacity:0.7;" /></div>
-            <div class="form-group"><label>ID Card / Passport No.</label><input type="text" id="accIdNo" placeholder="AXXXXXX" /></div>
-          </div>
-          <div class="form-group"><label>Driving License No.</label><input type="text" id="accLicenseNo" placeholder="License Number" /></div>
-          <div class="row-2">
-            <div class="form-group">
-              <label>ID / Passport Photo</label>
-              <input type="file" accept="image/*" onchange="previewDoc(this, 'prevId', 'idPhoto')" />
-              <img id="prevId" class="kyc-thumb" alt="ID Preview" />
-            </div>
-            <div class="form-group">
-              <label>Driving License Photo</label>
-              <input type="file" accept="image/*" onchange="previewDoc(this, 'prevLic', 'licensePhoto')" />
-              <img id="prevLic" class="kyc-thumb" alt="License Preview" />
+        <!-- Hero Profile Card -->
+        <div class="card prof-hero">
+          <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.18;pointer-events:none;" viewBox="0 0 400 200" fill="none">
+            <circle cx="35" cy="25" r="75" stroke="#eab308" stroke-width="1"/>
+            <circle cx="35" cy="25" r="110" stroke="#eab308" stroke-width="0.8"/>
+            <circle cx="365" cy="155" r="70" stroke="#eab308" stroke-width="1"/>
+            <circle cx="365" cy="155" r="105" stroke="#eab308" stroke-width="0.8"/>
+          </svg>
+          <div style="position:relative;">
+            <div id="profAvatarInitials" class="prof-avatar">MR</div>
+            <div id="profHeroName" style="font-size:18px;font-weight:800;margin-top:10px;">-</div>
+            <div id="profHeroPhone" style="font-size:12px;color:var(--muted);margin-top:2px;">-</div>
+            <div style="margin-top:8px;">
+              <span id="kycBadge" class="badge badge-pending">Not Submitted</span>
             </div>
           </div>
-          <div class="form-group">
-            <label>Live Selfie</label>
-            <input type="file" accept="image/*" capture="user" onchange="previewDoc(this, 'prevSelfie', 'selfiePhoto')" />
-            <img id="prevSelfie" class="kyc-thumb" alt="Selfie Preview" />
-          </div>
-          <div class="row-2">
-            <div class="form-group"><label>Enter Password to Confirm</label><input type="password" id="kycPwd" placeholder="Enter password" /></div>
-            <div class="form-group"><label>Confirm Password</label><input type="password" id="kycPwdConfirm" placeholder="Repeat password" /></div>
-          </div>
-          <button type="button" id="saveKycBtn" class="btn btn-primary btn-block" onclick="saveAccountProfile()">Save &amp; Submit for Approval</button>
         </div>
 
-        <!-- CREATE / CHANGE PASSWORD -->
-        <button type="button" class="btn btn-secondary btn-block" style="justify-content:space-between;margin-bottom:10px;" onclick="var c=document.getElementById('pwdFormCard');c.style.display=c.style.display==='none'?'block':'none';"><span id="pwdCardTitle">Change Password</span> <span>▾</span></button>
-        <div class="card" id="pwdFormCard" style="display:none;">
-          <div class="form-group" id="curPwdWrap"><label>Current Password</label><input type="password" id="curPwd" placeholder="Enter current password" /></div>
-          <div class="row-2">
-            <div class="form-group"><label>New Password</label><input type="password" id="newPwd" placeholder="Min 4 chars" /></div>
-            <div class="form-group"><label>Confirm New Password</label><input type="password" id="newPwdConfirm" placeholder="Repeat password" /></div>
+        <!-- Group 1: Account & Preferences -->
+        <div class="prof-group">
+          <div class="prof-row" onclick="var p=document.getElementById('personalInfoSheet');p.style.display=p.style.display==='none'?'block':'none';">
+            <div class="prof-row-left"><span class="prof-row-ico">👤</span><span>Personal information</span></div>
+            <span style="color:var(--muted);font-size:13px;">▾</span>
           </div>
-          <button type="button" class="btn btn-secondary btn-block" style="border-color:var(--gold);color:var(--gold);margin-bottom:0;" onclick="handleChangePassword()">Update Password</button>
+
+          <div id="personalInfoSheet" style="display:none;padding:12px 14px;background:var(--card-alt);border-bottom:1px solid var(--border);">
+            <div style="margin-bottom:10px;">
+              <div class="info-row"><span style="color:var(--muted);">Full Name</span><b id="profViewName">-</b></div>
+              <div class="info-row"><span style="color:var(--muted);">Mobile / Viber</span><b id="profViewPhone">-</b></div>
+              <div class="info-row"><span style="color:var(--muted);">ID / Passport No.</span><b id="profViewIdNo">-</b></div>
+              <div class="info-row"><span style="color:var(--muted);">Driving License</span><b id="profViewLicNo">-</b></div>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-block btn-sm" style="justify-content:space-between;margin-bottom:8px;" onclick="var c=document.getElementById('kycFormCard');c.style.display=c.style.display==='none'?'block':'none';">Update Details &amp; KYC Verification <span>▾</span></button>
+            <div class="card" id="kycFormCard" style="display:none;margin-bottom:8px;">
+              <div class="form-group"><label>Full Name</label><input type="text" id="accName" placeholder="Your Full Name" /></div>
+              <div class="row-2">
+                <div class="form-group"><label>Mobile / Viber</label><input type="tel" id="accPhone" readonly style="opacity:0.7;" /></div>
+                <div class="form-group"><label>ID Card / Passport No.</label><input type="text" id="accIdNo" placeholder="AXXXXXX" /></div>
+              </div>
+              <div class="form-group"><label>Driving License No.</label><input type="text" id="accLicenseNo" placeholder="License Number" /></div>
+              <div class="row-2">
+                <div class="form-group">
+                  <label>ID / Passport Photo</label>
+                  <input type="file" accept="image/*" onchange="previewDoc(this, 'prevId', 'idPhoto')" />
+                  <img id="prevId" class="kyc-thumb" alt="ID Preview" />
+                </div>
+                <div class="form-group">
+                  <label>Driving License Photo</label>
+                  <input type="file" accept="image/*" onchange="previewDoc(this, 'prevLic', 'licensePhoto')" />
+                  <img id="prevLic" class="kyc-thumb" alt="License Preview" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Live Selfie</label>
+                <input type="file" accept="image/*" capture="user" onchange="previewDoc(this, 'prevSelfie', 'selfiePhoto')" />
+                <img id="prevSelfie" class="kyc-thumb" alt="Selfie Preview" />
+              </div>
+              <div class="row-2">
+                <div class="form-group"><label>Enter Password to Confirm</label><input type="password" id="kycPwd" placeholder="Enter password" /></div>
+                <div class="form-group"><label>Confirm Password</label><input type="password" id="kycPwdConfirm" placeholder="Repeat password" /></div>
+              </div>
+              <button type="button" id="saveKycBtn" class="btn btn-primary btn-block" onclick="saveAccountProfile()">Save &amp; Submit for Approval</button>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-block btn-sm" style="justify-content:space-between;margin-bottom:0;" onclick="var c=document.getElementById('pwdFormCard');c.style.display=c.style.display==='none'?'block':'none';"><span id="pwdCardTitle">Change Password</span> <span>▾</span></button>
+            <div class="card" id="pwdFormCard" style="display:none;margin-top:8px;margin-bottom:0;">
+              <div class="form-group" id="curPwdWrap"><label>Current Password</label><input type="password" id="curPwd" placeholder="Enter current password" /></div>
+              <div class="row-2">
+                <div class="form-group"><label>New Password</label><input type="password" id="newPwd" placeholder="Min 4 chars" /></div>
+                <div class="form-group"><label>Confirm New Password</label><input type="password" id="newPwdConfirm" placeholder="Repeat password" /></div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-block" style="border-color:var(--gold);color:var(--gold);margin-bottom:0;" onclick="handleChangePassword()">Update Password</button>
+            </div>
+          </div>
+
+          <div class="prof-row" onclick="openProfileSheetModal('stats')">
+            <div class="prof-row-left"><span class="prof-row-ico">📊</span><span>My stats</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+
+          <div class="prof-row" onclick="openProfileSheetModal('badges')">
+            <div class="prof-row-left"><span class="prof-row-ico">🏅</span><span>My badges</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+
+          <div class="prof-row" style="cursor:default;">
+            <div class="prof-row-left"><span class="prof-row-ico">🌓</span><span>Appearance</span></div>
+            <div class="mode-pill">
+              <button type="button" id="btnModeDark" class="active" onclick="setCustAppearance('dark')">🌙 Dark</button>
+              <button type="button" id="btnModeLight" onclick="setCustAppearance('light')">☀️ Light</button>
+            </div>
+          </div>
+
+          <div class="prof-row" onclick="enableNotifications()">
+            <div class="prof-row-left"><span class="prof-row-ico">🔔</span><span>Notifications</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+        </div>
+
+        <!-- Group 2: Info & Support -->
+        <div class="prof-group">
+          <div class="prof-row" onclick="openProfileSheetModal('how')">
+            <div class="prof-row-left"><span class="prof-row-ico">✨</span><span>How MaaSeY RenTals works</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+          <div class="prof-row" onclick="openProfileSheetModal('support')">
+            <div class="prof-row-left"><span class="prof-row-ico">❓</span><span>Help &amp; support</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+          <div class="prof-row" onclick="openProfileSheetModal('privacy')">
+            <div class="prof-row-left"><span class="prof-row-ico">🛡️</span><span>Privacy policy</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+          <div class="prof-row" onclick="openProfileSheetModal('terms')">
+            <div class="prof-row-left"><span class="prof-row-ico">📄</span><span>Terms &amp; conditions</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+          <div class="prof-row" onclick="openProfileSheetModal('about')">
+            <div class="prof-row-left"><span class="prof-row-ico">ℹ️</span><span>About MaaSeY RenTals</span></div>
+            <span style="color:var(--muted);font-size:13px;">›</span>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-top:6px;">
+          <button type="button" class="btn btn-secondary" style="color:var(--danger);border-color:rgba(239,68,68,0.3);background:transparent;" onclick="handleSignOut()">↪ Log out</button>
         </div>
       </div>
 
-      <div class="card">
+      <div id="authSupportWrap" class="card" style="margin-top:10px;">
         <div class="meta" style="margin-top:0;">Need help with a booking?</div>
         <a id="callSupportBtn" class="btn btn-secondary btn-block" style="margin-top:10px;margin-bottom:0;" href="tel:+9607380308">Call MaaSeY RenTals</a>
       </div>
+    </div>
+  </div>
+
+  <!-- Profile Info Modal -->
+  <div class="modal-backdrop" id="profileInfoModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="section-title" id="pimTitle" style="margin:0;">Details</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('profileInfoModal').classList.remove('open')">Close</button>
+      </div>
+      <div id="pimBody" style="font-size:13px;line-height:1.6;color:var(--text);white-space:pre-line;"></div>
     </div>
   </div>
 
@@ -554,49 +701,92 @@
   </div>
 
   <div class="modal-backdrop" id="custBikeDetailModal">
-    <div class="modal" style="padding:0;overflow:hidden;">
-      <div style="position:relative;height:210px;background:#0b0d12;">
-        <img id="cbdImg" src="" alt="Scooter" style="width:100%;height:100%;object-fit:cover;display:block;" />
-        <div class="showcase-grad"></div>
-        <button type="button" onclick="closeCustBikeDetail()" style="position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.65);color:#fff;font-weight:700;cursor:pointer;">✕</button>
-        <span id="cbdStatus" class="badge" style="position:absolute;top:12px;left:12px;"></span>
-        <div style="position:absolute;bottom:12px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;">
+    <div class="modal" style="padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:92vh;">
+      <div style="overflow-y:auto;flex:1;">
+        <!-- Hero Photo + Thumbnail Strip -->
+        <div style="position:relative;height:240px;background:#0b0d12;">
+          <img id="cbdImg" src="" alt="Scooter" style="width:100%;height:100%;object-fit:cover;display:block;" />
+          <div id="cbdEmptyImg" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:13px;">No Photo</div>
+          <div class="showcase-grad"></div>
+          <button type="button" onclick="closeCustBikeDetail()" style="position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.68);color:#fff;font-size:16px;font-weight:700;cursor:pointer;">←</button>
+          <div id="cbdThumbs" style="position:absolute;bottom:10px;left:12px;display:flex;gap:6px;"></div>
+          <div id="cbdCounter" style="position:absolute;bottom:10px;right:12px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,0.72);border:1px solid rgba(255,255,255,0.12);font-size:11px;font-weight:700;color:#fff;">1 / 1</div>
+        </div>
+
+        <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+          <!-- Title -->
           <div>
-            <div id="cbdBrand" class="bike-brand"></div>
-            <div id="cbdModel" style="font-size:19px;font-weight:800;color:#fff;"></div>
+            <div id="cbdBrand" class="bike-brand" style="font-size:11px;"></div>
+            <div id="cbdModel" style="font-size:21px;font-weight:800;color:#fff;margin-top:2px;"></div>
+            <div id="cbdPlate" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
           </div>
-          <div style="text-align:right;">
-            <div id="cbdRate" style="font-size:17px;font-weight:800;color:#fff;"></div>
-            <div style="font-size:10px;color:var(--muted);">/day</div>
+
+          <!-- Status Banner -->
+          <div id="cbdStatusBanner" style="padding:10px 12px;border-radius:12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;"></div>
+
+          <!-- WHAT YOU'LL PAY Card -->
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:14px;padding:14px;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">What You'll Pay</div>
+            <div style="display:flex;align-items:baseline;gap:6px;">
+              <span id="cbdRate" style="font-size:24px;font-weight:800;color:var(--gold);"></span>
+              <span style="font-size:12px;color:var(--muted);">a day</span>
+            </div>
+            <div id="cbdDatesSub" style="font-size:11px;color:var(--muted);margin-top:4px;"></div>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🛡️ Security deposit</span><span style="font-weight:700;color:#86efac;">None (MVR 0)</span></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🪖 Helmet</span><span style="font-weight:700;color:var(--gold);">Included</span></div>
+              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🕒 Collect between</span><span style="font-weight:700;color:var(--text);">Any time</span></div>
+            </div>
+          </div>
+
+          <!-- 3-Col Specs Card -->
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;">
+            <div style="border-right:1px solid var(--border);padding:0 4px;">
+              <div style="font-size:13px;">⏱️</div>
+              <div id="cbdCC" style="font-size:12px;font-weight:700;margin-top:3px;"></div>
+              <div style="font-size:10px;color:var(--muted);">Engine</div>
+            </div>
+            <div style="border-right:1px solid var(--border);padding:0 4px;">
+              <div style="font-size:13px;">📅</div>
+              <div id="cbdYear" style="font-size:12px;font-weight:700;margin-top:3px;"></div>
+              <div style="font-size:10px;color:var(--muted);">Model year</div>
+            </div>
+            <div style="padding:0 4px;">
+              <div style="font-size:13px;">⚙️</div>
+              <div id="cbdTrans" style="font-size:12px;font-weight:700;margin-top:3px;"></div>
+              <div style="font-size:10px;color:var(--muted);">Transmission</div>
+            </div>
+          </div>
+
+          <!-- Fleet Provider Card -->
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#facc15,#eab308);color:#0b0d12;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">MR</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:10px;color:var(--muted);">Fleet Provider</div>
+              <div style="font-size:14px;font-weight:800;color:var(--text);">MaaSeY RenTals</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+                <span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(34,197,94,0.14);color:#86efac;border:1px solid rgba(34,197,94,0.3);">✓ Verified Fleet</span>
+                <span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(234,179,8,0.14);color:var(--gold);border:1px solid rgba(234,179,8,0.3);">⚡ Quick Reply</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pickup Location Card -->
+          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:50%;background:rgba(234,179,8,0.14);color:var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;">📍</div>
+            <div>
+              <div style="font-size:10px;color:var(--muted);">Pickup Location</div>
+              <div id="cbdLoc" style="font-size:12px;font-weight:700;color:var(--text);"></div>
+              <div style="font-size:10px;color:var(--muted);margin-top:2px;">Exact pickup point shared once booking is confirmed.</div>
+            </div>
           </div>
         </div>
       </div>
-      <div style="padding:16px;">
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
-          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
-            <div style="font-size:10px;color:var(--muted);">ENGINE</div>
-            <div id="cbdCC" style="font-size:12px;font-weight:700;margin-top:2px;"></div>
-          </div>
-          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
-            <div style="font-size:10px;color:var(--muted);">GEARBOX</div>
-            <div id="cbdTrans" style="font-size:12px;font-weight:700;margin-top:2px;"></div>
-          </div>
-          <div style="background:#0b0d12;border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
-            <div style="font-size:10px;color:var(--muted);">PICKUP</div>
-            <div id="cbdLoc" style="font-size:12px;font-weight:700;margin-top:2px;"></div>
-          </div>
-        </div>
-        <div id="cbdTripBox" style="background:#0b0d12;border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
-          <div>
-            <div id="cbdPeriodText" style="font-size:12px;font-weight:700;"></div>
-            <div id="cbdDatesSub" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-size:10px;color:var(--muted);">EST. TOTAL</div>
-            <div id="cbdTotal" style="font-size:15px;font-weight:800;color:var(--gold);"></div>
-          </div>
-        </div>
+
+      <!-- Sticky Bottom CTA -->
+      <div style="padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:#151922;border-top:1px solid var(--border);">
         <div id="cbdActionArea"></div>
+        <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:6px;">No payment taken now — pay after admin confirmation</div>
       </div>
     </div>
   </div>
@@ -716,13 +906,24 @@
       if (!state.loggedInKey) {
         authV.style.display = "block";
         profV.style.display = "none";
+        if (document.getElementById("authSupportWrap")) document.getElementById("authSupportWrap").style.display = "block";
         return;
       }
       authV.style.display = "none";
       profV.style.display = "block";
       var u = state.userDoc || JSON.parse(localStorage.getItem("maasey_cust_profile") || "{}");
+      var dispName = u.name || "Renter";
+      var dispPhone = u.phone || state.loggedInKey || "-";
       document.getElementById("profViewName").textContent = u.name || "-";
-      document.getElementById("profViewPhone").textContent = u.phone || state.loggedInKey;
+      document.getElementById("profViewPhone").textContent = dispPhone;
+      if (document.getElementById("profHeroName")) document.getElementById("profHeroName").textContent = dispName;
+      if (document.getElementById("profHeroPhone")) document.getElementById("profHeroPhone").textContent = dispPhone;
+      if (document.getElementById("profAvatarInitials")) {
+        var pts = dispName.trim().split(/\s+/);
+        var ini = (pts[0] ? pts[0][0] : "M") + (pts[1] ? pts[1][0] : "");
+        document.getElementById("profAvatarInitials").textContent = ini.toUpperCase();
+      }
+      if (document.getElementById("authSupportWrap")) document.getElementById("authSupportWrap").style.display = "none";
       document.getElementById("profViewIdNo").textContent = u.idNo || "Not set";
       document.getElementById("profViewLicNo").textContent = u.licenseNo || "Not set";
 
@@ -1087,6 +1288,34 @@
     }
     function closeCustCompareModal() { document.getElementById("custCompareModal").classList.remove("open"); }
 
+    var _cbdPhotos = [];
+    var _cbdPhotoIdx = 0;
+    function selectCbdPhoto(idx) {
+      if (!_cbdPhotos.length) return;
+      _cbdPhotoIdx = idx;
+      var imgEl = document.getElementById("cbdImg");
+      imgEl.src = _cbdPhotos[idx];
+      document.getElementById("cbdCounter").textContent = (idx + 1) + " / " + _cbdPhotos.length;
+      renderCbdThumbs();
+    }
+    function renderCbdThumbs() {
+      var thEl = document.getElementById("cbdThumbs");
+      var cntEl = document.getElementById("cbdCounter");
+      if (!_cbdPhotos.length) {
+        thEl.innerHTML = "";
+        cntEl.style.display = "none";
+        return;
+      }
+      cntEl.style.display = "block";
+      cntEl.textContent = (_cbdPhotoIdx + 1) + " / " + _cbdPhotos.length;
+      if (_cbdPhotos.length <= 1) {
+        thEl.innerHTML = "";
+        return;
+      }
+      thEl.innerHTML = _cbdPhotos.map(function(p, idx) {
+        return '<button type="button" onclick="selectCbdPhoto(' + idx + ')" style="width:44px;height:44px;border-radius:10px;overflow:hidden;padding:0;cursor:pointer;border:2px solid ' + (idx === _cbdPhotoIdx ? 'var(--gold)' : 'rgba(255,255,255,0.3)') + ';opacity:' + (idx === _cbdPhotoIdx ? '1' : '0.75') + ';"><img src="' + esc(p) + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt="Thumb" /></button>';
+      }).join("");
+    }
     function openCustBikeDetail(bikeId) {
       var b = state.bikes.find(function(x) { return x.id === bikeId; });
       if (!b) return;
@@ -1098,45 +1327,59 @@
       var estTotal = rate * days;
       var isVerified = !!(state.loggedInKey && state.kycStatus === "approved");
 
+      _cbdPhotos = Array.isArray(b.photos) && b.photos.length
+        ? b.photos.slice()
+        : [b.photo, b.photo2, b.photo3].filter(Boolean);
+      _cbdPhotoIdx = 0;
+
       var imgEl = document.getElementById("cbdImg");
-      imgEl.src = b.photo || "";
-      imgEl.style.display = b.photo ? "block" : "none";
-      document.getElementById("cbdBrand").textContent = meta.brand + (b.plate ? " · " + b.plate : "");
+      var emptyEl = document.getElementById("cbdEmptyImg");
+      if (_cbdPhotos.length) {
+        imgEl.src = _cbdPhotos[0];
+        imgEl.style.display = "block";
+        emptyEl.style.display = "none";
+      } else {
+        imgEl.style.display = "none";
+        emptyEl.style.display = "flex";
+      }
+      renderCbdThumbs();
+
+      document.getElementById("cbdBrand").textContent = meta.brand;
       document.getElementById("cbdModel").textContent = b.model || "Scooter";
+      document.getElementById("cbdPlate").textContent = b.plate ? ("Plate: " + b.plate) : "";
       document.getElementById("cbdRate").textContent = "MVR " + rate;
       document.getElementById("cbdCC").textContent = meta.cc;
+      document.getElementById("cbdYear").textContent = b.year || "2024";
       document.getElementById("cbdTrans").textContent = meta.trans;
       document.getElementById("cbdLoc").textContent = meta.loc;
 
-      var stEl = document.getElementById("cbdStatus");
-      stEl.className = "badge " + (avail ? "badge-avail" : "badge-busy");
-      stEl.textContent = avail ? "● Available" : "● Booked";
-
-      var pEl = document.getElementById("cbdPeriodText");
+      var bannerEl = document.getElementById("cbdStatusBanner");
       var dEl = document.getElementById("cbdDatesSub");
-      var tEl = document.getElementById("cbdTotal");
       var actEl = document.getElementById("cbdActionArea");
 
       if (!range) {
-        pEl.style.color = "#fca5a5";
-        pEl.textContent = "Invalid dates selected";
-        dEl.textContent = "Choose return time after pickup";
-        tEl.textContent = "—";
-        actEl.innerHTML = '<button type="button" class="btn btn-secondary btn-block" onclick="closeCustBikeDetail()">Update Dates Above</button>';
+        bannerEl.style.background = "rgba(239,68,68,0.12)";
+        bannerEl.style.border = "1px solid rgba(239,68,68,0.35)";
+        bannerEl.style.color = "#fca5a5";
+        bannerEl.textContent = "⚠ Please select valid pickup and return dates";
+        dEl.textContent = "Choose a return time after pickup";
+        actEl.innerHTML = '<button type="button" class="btn btn-secondary btn-block" style="border-radius:999px;" onclick="closeCustBikeDetail()">Update Dates Above</button>';
       } else if (!avail) {
-        pEl.style.color = "#fca5a5";
-        pEl.textContent = "Unavailable for selected dates";
-        dEl.textContent = days + (days === 1 ? " day" : " days") + " selected";
-        tEl.textContent = "MVR " + estTotal.toLocaleString();
-        actEl.innerHTML = '<button type="button" class="btn btn-secondary btn-block" disabled>Unavailable</button>';
+        bannerEl.style.background = "rgba(245,158,11,0.12)";
+        bannerEl.style.border = "1px solid rgba(245,158,11,0.35)";
+        bannerEl.style.color = "#fcd34d";
+        bannerEl.textContent = "● Currently booked for selected dates";
+        dEl.textContent = "Estimated total for " + days + (days === 1 ? " day" : " days") + ": MVR " + estTotal.toLocaleString();
+        actEl.innerHTML = '<button type="button" class="btn btn-secondary btn-block" style="border-radius:999px;" disabled>Unavailable</button>';
       } else {
-        pEl.style.color = "#86efac";
-        pEl.textContent = "✓ Selected period valid";
-        dEl.textContent = new Date(range.startMs).toLocaleDateString() + " → " + new Date(range.endMs).toLocaleDateString() + " (" + days + "d)";
-        tEl.textContent = "MVR " + estTotal.toLocaleString();
+        bannerEl.style.background = "rgba(34,197,94,0.12)";
+        bannerEl.style.border = "1px solid rgba(34,197,94,0.35)";
+        bannerEl.style.color = "#86efac";
+        bannerEl.textContent = "✓ Available now for your selected dates";
+        dEl.textContent = "Estimated total for " + days + (days === 1 ? " day" : " days") + ": MVR " + estTotal.toLocaleString() + " (" + new Date(range.startMs).toLocaleDateString() + " → " + new Date(range.endMs).toLocaleDateString() + ")";
         actEl.innerHTML = isVerified
-          ? '<button type="button" class="btn btn-primary btn-block" onclick="closeCustBikeDetail(); openBookModal(\'' + esc(b.id) + '\')">Select &amp; Rent · MVR ' + estTotal.toLocaleString() + '</button>'
-          : '<button type="button" class="btn btn-primary btn-block" onclick="closeCustBikeDetail(); switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">' + (state.loggedInKey ? 'Verify KYC to Book' : 'Sign In to Book') + '</button>';
+          ? '<button type="button" class="btn btn-primary btn-block" style="border-radius:999px;font-weight:800;" onclick="closeCustBikeDetail(); openBookModal(\'' + esc(b.id) + '\')">📅 BOOK THIS BIKE · MVR ' + estTotal.toLocaleString() + '</button>'
+          : '<button type="button" class="btn btn-primary btn-block" style="border-radius:999px;font-weight:800;" onclick="closeCustBikeDetail(); switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">' + (state.loggedInKey ? 'Verify KYC to Book' : 'Sign In to Book') + '</button>';
       }
       document.getElementById("custBikeDetailModal").classList.add("open");
     }
