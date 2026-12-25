@@ -2,66 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>MaaSeY RenTals — Book a Scooter</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0b0d12" />
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
-    function setCustAppearance(mode) {
-      var isLight = mode === "light";
-      document.body.classList.toggle("theme-light", isLight);
-      try { localStorage.setItem("maasey_cust_theme", isLight ? "light" : "dark"); } catch (e) {}
-      var bD = document.getElementById("btnModeDark");
-      var bL = document.getElementById("btnModeLight");
-      if (bD && bL) {
-        bD.className = isLight ? "" : "active";
-        bL.className = isLight ? "active" : "";
-      }
-    }
-    try {
-      if (localStorage.getItem("maasey_cust_theme") === "light") setCustAppearance("light");
-    } catch (e) {}
-
-    function openProfileSheetModal(kind) {
-      var t = document.getElementById("pimTitle");
-      var b = document.getElementById("pimBody");
-      if (!t || !b) return;
-      if (kind === "stats") {
-        t.textContent = "My Stats";
-        var myReqs = (state.requests || []);
-        var totalSpent = myReqs.filter(function(r){ return r.status === "confirmed" || r.status === "completed"; })
-          .reduce(function(s, r){ return s + Number(r.estTotal || 0); }, 0);
-        var totalDays = myReqs.filter(function(r){ return r.status === "confirmed" || r.status === "completed"; })
-          .reduce(function(s, r){ return s + Number(r.days || 0); }, 0);
-        b.textContent = "Total Bookings: " + myReqs.length + "\nCompleted / Active Days: " + totalDays + " days\nTotal Spend: MVR " + totalSpent.toLocaleString();
-      } else if (kind === "badges") {
-        t.textContent = "My Badges";
-        b.textContent = state.kycStatus === "approved"
-          ? "✓ Verified Renter (KYC Approved)\nReady to book any available scooter instantly."
-          : "Complete KYC verification in Personal Information to unlock your Verified Renter badge.";
-      } else if (kind === "how") {
-        t.textContent = "How MaaSeY RenTals Works";
-        b.textContent = "1. Pick your ride dates and choose an available scooter.\n2. Tap BOOK THIS BIKE (no security deposit required).\n3. Once confirmed, chat & send payment in Messages, then tap Hand Over Bike when returning.";
-      } else if (kind === "support") {
-        t.textContent = "Help & Support";
-        b.innerHTML = 'Need help with a booking or handover? Message us in the <b>My Bookings → Messages</b> tab or call us directly:<br/><br/><a class="btn btn-primary btn-block" href="tel:+9607380308">Call +960 738-0308</a>';
-      } else if (kind === "privacy") {
-        t.textContent = "Privacy Policy";
-        b.textContent = "Your National ID, driving license, and selfie are used strictly for renter verification and are never shared with third parties.";
-      } else if (kind === "terms") {
-        t.textContent = "Terms & Conditions";
-        b.textContent = "• Valid Maldivian or international driving license required.\n• No security deposit required.\n• Active rentals cannot be cancelled until the bike is handed over and approved by MaaSeY RenTals.";
-      } else if (kind === "about") {
-        t.textContent = "About MaaSeY RenTals";
-        b.textContent = "MaaSeY RenTals — Malé & Hulhumalé Scooter Rentals.\nObsidian & Gold Edition.";
-      }
-      document.getElementById("profileInfoModal").classList.add("open");
-    }
-
-  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
   <style>
     :root {
       --bg: #0b0d12; --card: #151922; --card-alt: #1c222e; --gold: #eab308;
@@ -79,7 +29,7 @@
     header {
       position: sticky; top: 0; z-index: 100; background: rgba(11, 13, 18, 0.94);
       backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
-      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; padding-top: max(22px, calc(env(safe-area-inset-top) + 12px)); display: flex; justify-content: space-between; align-items: center;
     }
     .brand h1 { font-size: 18px; color: var(--gold); letter-spacing: 0.4px; }
     .brand span { font-size: 11px; color: var(--muted); display: block; }
@@ -304,13 +254,20 @@
     .compare-bar { position:fixed; bottom:calc(82px + env(safe-area-inset-bottom)); left:12px; right:12px; max-width:520px; margin:0 auto; background:#171c29; border:1px solid rgba(234,179,8,0.5); border-radius:16px; padding:10px 14px; display:none; align-items:center; justify-content:space-between; gap:10px; z-index:250; box-shadow:0 12px 28px rgba(0,0,0,0.65); }
     .compare-bar.open { display:flex; }
     .spec-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:7px; background:#0b0d12; border:1px solid var(--border); font-size:11px; color:#cbd5e1; }
-      body.theme-light {
+    body.theme-light {
       --bg: #f1f5f9; --card: #ffffff; --card-alt: #f8fafc; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      background: #f1f5f9; color: #0f172a;
     }
-    body.theme-light header { background: rgba(255, 255, 255, 0.94); }
-    body.theme-light nav.bottom-nav { background: rgba(255, 255, 255, 0.94); border-color: rgba(234, 179, 8, 0.35); }
+    body.theme-light header { background: rgba(255, 255, 255, 0.96); border-bottom-color: #e2e8f0; }
+    body.theme-light nav.bottom-nav { background: rgba(255, 255, 255, 0.96); border-color: rgba(234, 179, 8, 0.4); }
+    body.theme-light .card, body.theme-light .prof-group, body.theme-light .modal { background: #ffffff; border-color: #e2e8f0; color: #0f172a; }
     body.theme-light .showcase-card, body.theme-light .spotlight-card { background: #ffffff; border-color: #e2e8f0; }
-    body.theme-light .spec-chip { background: #f8fafc; color: #334155; }
+    body.theme-light .showcase-grad { background: linear-gradient(to top, rgba(255,255,255,0.92) 0%, transparent 55%, rgba(0,0,0,0.18) 100%); }
+    body.theme-light .spec-chip, body.theme-light .view-toggle { background: #f8fafc; color: #334155; border-color: #e2e8f0; }
+    body.theme-light input, body.theme-light select, body.theme-light textarea { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
+    body.theme-light .btn-secondary { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+    body.theme-light .compare-bar { background: #ffffff; color: #0f172a; }
+    body.theme-light .prof-hero h3, body.theme-light .prof-hero strong, body.theme-light h2, body.theme-light h3 { color: #0f172a; }
     .prof-hero { position: relative; overflow: hidden; text-align: center; padding: 22px 16px 18px; }
     .prof-avatar { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(135deg, #facc15, #eab308); color: #0b0d12; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto; border: 3px solid rgba(234, 179, 8, 0.45); box-shadow: 0 8px 22px rgba(234, 179, 8, 0.22); }
     .prof-group { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
@@ -321,6 +278,18 @@
     .mode-pill { display: inline-flex; gap: 6px; }
     .mode-pill button { border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
     .mode-pill button.active { border-color: var(--gold); background: var(--gold-dim); color: var(--gold); }
+      .prof-badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; text-align: left; }
+    .prof-badge-tile { background: rgba(11,13,18,0.55); border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .prof-badge-tile.earned { border-color: rgba(34,197,94,0.45); }
+    body.theme-light .prof-badge-tile { background: #f8fafc; }
+    .bk-steps-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 11px 0 10px; }
+    .bk-step-bar { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.18); margin-bottom: 4px; }
+    .bk-step-bar.done { background: var(--success); }
+    .bk-step-bar.now { background: var(--gold); }
+    .bk-step-lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; text-align: center; }
+    .bk-step-lbl.now { color: var(--gold); }
+    .browse-hero-strip { background: linear-gradient(135deg, rgba(234,179,8,0.15), rgba(21,25,34,0.96)); border: 1px solid rgba(234,179,8,0.35); border-radius: 15px; padding: 13px 15px; margin-bottom: 11px; }
+    body.theme-light .browse-hero-strip { background: linear-gradient(135deg, rgba(234,179,8,0.16), #ffffff); }
   </style>
 </head>
 <body>
@@ -406,6 +375,7 @@
   <div class="container">
     <!-- TAB 1: BROWSE & SELECT DATES -->
     <div id="tab-browse" class="section active">
+    <div class="browse-hero-strip"><div style="font-size:16.5px;font-weight:800;">Book a scooter in minutes</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">Helmet included · Instant pickup pin on approval</div></div>
       <div id="kycGateBanner" class="card accent-pending" style="display:none;cursor:pointer;" onclick="switchTab(\'account\', document.querySelectorAll(\'.nav-item\')[2])">
         <div style="font-size:13px;font-weight:700;color:var(--gold);" id="kycGateTitle">Sign In &amp; Verify KYC to Book</div>
         <div class="meta" style="margin-top:4px;" id="kycGateText">Sign in or sign up in Account and complete KYC verification. Only verified users can book.</div>
@@ -468,7 +438,7 @@
     <div id="tab-bookings" class="section">
       <div class="section-header">
         <div class="section-title">My Bookings</div>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="renderBookings(); renderCustChatList();">Refresh</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="renderBookings(); renderCustChatList(); if (typeof renderProfileBadgesGrid === 'function') renderProfileBadgesGrid();">Refresh</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
         <button type="button" id="btnCustSubBookings" class="btn btn-primary btn-sm" onclick="toggleCustBookingSub('bookings')">Bookings</button>
@@ -555,6 +525,7 @@
             <div id="profHeroPhone" style="font-size:12px;color:var(--muted);margin-top:2px;">-</div>
             <div style="margin-top:8px;">
               <span id="kycBadge" class="badge badge-pending">Not Submitted</span>
+            <div id="profBadgesGrid" class="prof-badge-grid" onclick="openProfileSheetModal('badges')"></div>
             </div>
           </div>
         </div>
@@ -733,7 +704,6 @@
             </div>
             <div id="cbdDatesSub" style="font-size:11px;color:var(--muted);margin-top:4px;"></div>
             <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px;font-size:12px;">
-              <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🛡️ Security deposit</span><span style="font-weight:700;color:#86efac;">None (MVR 0)</span></div>
               <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🪖 Helmet</span><span style="font-weight:700;color:var(--gold);">Included</span></div>
               <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">🕒 Collect between</span><span style="font-weight:700;color:var(--text);">Any time</span></div>
             </div>
@@ -844,6 +814,8 @@
     };
     firebase.initializeApp(firebaseConfig);
     var db = firebase.firestore();
+    var auth = firebase.auth();
+    var _custAuthReady = false;
 
     var state = {
       bikes: [],
@@ -1676,6 +1648,14 @@
           '<div class="card-top"><div><strong>' + esc(r.bikeModel) + '</strong><span class="plate-pill">' + esc(r.bikePlate) + '</span>' +
           '<div class="meta">' + new Date(r.startTime).toLocaleString() + ' → ' + new Date(r.expectedReturn).toLocaleString() + '</div></div>' +
           '<span class="badge ' + bCls + '">' + esc(label) + '</span></div>' +
+          ((st !== "cancelled" && st !== "rejected") ? (
+            '<div class="bk-steps-4">' +
+              '<div><div class="bk-step-bar ' + (isConfirmed || isCompleted ? 'done' : 'now') + '"></div><div class="bk-step-lbl ' + (!isConfirmed && !isCompleted ? 'now' : '') + '">Requested</div></div>' +
+              '<div><div class="bk-step-bar ' + (isCompleted ? 'done' : (isConfirmed ? 'done' : '')) + '"></div><div class="bk-step-lbl">Confirmed</div></div>' +
+              '<div><div class="bk-step-bar ' + (isCompleted ? 'done' : (isConfirmed ? 'now' : '')) + '"></div><div class="bk-step-lbl ' + (isConfirmed && !isCompleted ? 'now' : '') + '">Riding</div></div>' +
+              '<div><div class="bk-step-bar ' + (isCompleted ? 'done' : '') + '"></div><div class="bk-step-lbl ' + (isCompleted ? 'now' : '') + '">Returned</div></div>' +
+            '</div>'
+          ) : '') +
           (r.cancelReason ? '<div class="meta" style="margin-top:4px;color:var(--danger);">Cancel Reason: ' + esc(r.cancelReason) + (r.cancelledBy ? ' (' + esc(r.cancelledBy) + ')' : '') + '</div>' : '') +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
             '<div class="meta" style="margin:0;">Estimated Total: <b style="color:var(--gold);">MVR ' + Number(r.estimatedTotal || 0).toLocaleString() + '</b></div>' +
@@ -2133,6 +2113,10 @@
     // Safety fallback so offline/slow networks never trap the user on splash
     setTimeout(function() { hideSplashIfReady(true); }, 9000);
 
+    var _custListenersStarted = false;
+    function startCustListeners() {
+      if (_custListenersStarted) return;
+      _custListenersStarted = true;
     db.collection("config").doc("main").onSnapshot(function(snap) {
       if (snap.exists) {
         state.settings = snap.data();
@@ -2277,6 +2261,20 @@
       renderBookings();
       syncCustChatNotifWatchers();
     });
+    }
+    auth.onAuthStateChanged(function(user) {
+      if (user) {
+        _custAuthReady = true;
+        startCustListeners();
+      }
+    });
+    auth.signInAnonymously().catch(function(err) {
+      console.warn("Firebase anonymous auth error:", err);
+      setSyncBadge("● Auth Setup Needed", "err");
+      _appLoadFlags.config = true;
+      _appLoadFlags.bikes = true;
+      hideSplashIfReady(true);
+    });
 </script>
 
   <!-- Cancel Booking Modal -->
@@ -2294,5 +2292,170 @@
       <button type="button" class="btn btn-primary btn-block" id="btnConfirmCustCancel" style="background:var(--danger);color:#fff;" onclick="submitCustCancelBooking()">Confirm Cancellation</button>
     </div>
   </div>
+
+<script>
+  function setCustAppearance(mode) {
+    var isLight = (mode === "light");
+    if (document.body) document.body.classList.toggle("theme-light", isLight);
+    try { localStorage.setItem("maasey_cust_theme", isLight ? "light" : "dark"); } catch (e) {}
+    var bD = document.getElementById("btnModeDark");
+    var bL = document.getElementById("btnModeLight");
+    if (bD && bL) {
+      bD.className = isLight ? "" : "active";
+      bL.className = isLight ? "active" : "";
+    }
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f1f5f9" : "#0b0d12");
+  }
+
+  function computeCustBadges() {
+    var reqs = (typeof state !== "undefined" && Array.isArray(state.requests)) ? state.requests : [];
+    var completed = reqs.filter(function(r) { return r.status === "completed"; });
+    var activeOrDone = reqs.filter(function(r) { return r.status === "confirmed" || r.status === "completed"; });
+    var onTimeCount = completed.filter(function(r) { return !Number(r.lateFee || 0); }).length;
+    var kycOk = (typeof state !== "undefined" && state.kycStatus === "approved");
+
+    return [
+      {
+        ico: "⭐",
+        name: "Top Rated",
+        reqText: "Complete 5+ rentals with zero late returns.",
+        cur: Math.min(5, onTimeCount),
+        target: 5,
+        unlocked: onTimeCount >= 5
+      },
+      {
+        ico: "🤝",
+        name: "Good Renter",
+        reqText: "Verify your KYC ID/License and complete 1+ rental.",
+        cur: (kycOk ? 1 : 0) + (completed.length >= 1 ? 1 : 0),
+        target: 2,
+        unlocked: kycOk && completed.length >= 1
+      },
+      {
+        ico: "⚡",
+        name: "Quick to Reply",
+        reqText: "Stay responsive across 2+ confirmed bookings & handovers.",
+        cur: Math.min(2, activeOrDone.length),
+        target: 2,
+        unlocked: activeOrDone.length >= 2
+      },
+      {
+        ico: "🛵",
+        name: "Bike Care",
+        reqText: "Return bikes clean & damage-free for 3+ completed rentals.",
+        cur: Math.min(3, onTimeCount),
+        target: 3,
+        unlocked: onTimeCount >= 3
+      }
+    ];
+  }
+
+  function openProfileSheetModal(kind) {
+    var t = document.getElementById("pimTitle");
+    var b = document.getElementById("pimBody");
+    if (!t || !b) return;
+    var reqs = (typeof state !== "undefined" && Array.isArray(state.requests)) ? state.requests : [];
+    var activeOrDone = reqs.filter(function(r) { return r.status === "confirmed" || r.status === "completed"; });
+    var completed = reqs.filter(function(r) { return r.status === "completed"; });
+    var totalSpent = activeOrDone.reduce(function(s, r) { return s + Number(r.estTotal || 0); }, 0);
+    var totalDays = activeOrDone.reduce(function(s, r) { return s + Number(r.days || 0); }, 0);
+
+    if (kind === "stats") {
+      t.textContent = "My Stats";
+      b.innerHTML =
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
+          '<div class="card" style="margin:0;padding:12px;"><div style="font-size:11px;color:var(--muted);">Total Bookings</div><div style="font-size:20px;font-weight:800;color:var(--gold);">' + reqs.length + '</div></div>' +
+          '<div class="card" style="margin:0;padding:12px;"><div style="font-size:11px;color:var(--muted);">Completed Rides</div><div style="font-size:20px;font-weight:800;color:#22c55e;">' + completed.length + '</div></div>' +
+          '<div class="card" style="margin:0;padding:12px;"><div style="font-size:11px;color:var(--muted);">Total Days Rented</div><div style="font-size:20px;font-weight:800;">' + totalDays + ' days</div></div>' +
+          '<div class="card" style="margin:0;padding:12px;"><div style="font-size:11px;color:var(--muted);">Total Spend</div><div style="font-size:18px;font-weight:800;color:var(--gold);">MVR ' + totalSpent.toLocaleString() + '</div></div>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--muted);">Account Status: <strong style="color:' + (state.kycStatus === "approved" ? "#22c55e" : "var(--gold)") + ';">' + (state.kycStatus === "approved" ? "Verified Renter ✓" : "Verification Pending") + '</strong></div>';
+    } else if (kind === "badges") {
+      t.textContent = "My Badges";
+      var badges = computeCustBadges();
+      var earnedCount = badges.filter(function(x) { return x.unlocked; }).length;
+      b.innerHTML =
+        '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Earn badges by completing rides on time and taking care of our fleet (<strong style="color:var(--gold);">' + earnedCount + ' / ' + badges.length + ' unlocked</strong>).</div>' +
+        badges.map(function(bd) {
+          var pct = Math.round((bd.cur / bd.target) * 100);
+          return '<div class="card" style="padding:12px;margin-bottom:10px;border-color:' + (bd.unlocked ? "rgba(34,197,94,0.45)" : "var(--border)") + ';">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+              '<strong style="font-size:14px;">' + bd.ico + ' ' + bd.name + '</strong>' +
+              '<span style="font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:' + (bd.unlocked ? "rgba(34,197,94,0.15)" : "var(--gold-dim)") + ';color:' + (bd.unlocked ? "#22c55e" : "var(--gold)") + ';">' + (bd.unlocked ? "Unlocked ✓" : (bd.cur + " / " + bd.target)) + '</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">' + bd.reqText + '</div>' +
+            '<div style="height:6px;background:rgba(128,128,128,0.18);border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (bd.unlocked ? "#22c55e" : "var(--gold)") + ';"></div></div>' +
+          '</div>';
+        }).join("");
+    } else if (kind === "how") {
+      t.textContent = "How MaaSeY RenTals Works";
+      b.innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5;">' +
+          '<div><strong>1. Browse &amp; Pick Dates</strong><br/><span style="color:var(--muted);">Choose an available scooter in Malé or Hulhumalé and select your pickup &amp; return dates.</span></div>' +
+          '<div><strong>2. Request Your Booking</strong><br/><span style="color:var(--muted);">Tap <b>BOOK THIS BIKE</b> to send your booking request instantly.</span></div>' +
+          '<div><strong>3. Verify KYC Once</strong><br/><span style="color:var(--muted);">Upload your National ID / Passport &amp; Driving License in Personal Information for instant approval.</span></div>' +
+          '<div><strong>4. Pickup &amp; Return</strong><br/><span style="color:var(--muted);">Chat in <b>My Bookings → Messages</b> for the exact pickup pin, and tap <b>Hand Over Bike</b> when returning.</span></div>' +
+        '</div>';
+    } else if (kind === "support") {
+      t.textContent = "Help & Support";
+      b.innerHTML =
+        '<div style="font-size:13px;line-height:1.55;margin-bottom:14px;">' +
+          'Need help with a booking, pickup location, or handover?<br/>' +
+          '<span style="color:var(--muted);">Support Hours: Daily 8:00 AM – 10:00 PM</span>' +
+        '</div>' +
+        '<a class="btn btn-primary btn-block" href="tel:+9607380308" style="margin-bottom:8px;text-align:center;display:block;text-decoration:none;">📞 Call +960 738-0308</a>' +
+        '<a class="btn btn-secondary btn-block" href="https://wa.me/9607380308" target="_blank" rel="noopener" style="text-align:center;display:block;text-decoration:none;">💬 Chat on WhatsApp</a>';
+    } else if (kind === "privacy") {
+      t.textContent = "Privacy Policy";
+      b.innerHTML =
+        '<div style="font-size:13px;line-height:1.6;color:var(--muted);">' +
+          '<p style="margin-top:0;"><strong style="color:var(--text);">Data We Collect:</strong> Name, phone number, National ID / Passport, and Driving License details for rental verification.</p>' +
+          '<p><strong style="color:var(--text);">How It Is Used:</strong> Strictly to verify rider eligibility, confirm bookings, and issue rental receipts.</p>' +
+          '<p style="margin-bottom:0;"><strong style="color:var(--text);">Zero Third-Party Sharing:</strong> Your documents are stored securely and never sold or shared outside MaaSeY RenTals.</p>' +
+        '</div>';
+    } else if (kind === "terms") {
+      t.textContent = "Terms & Conditions";
+      b.innerHTML =
+        '<div style="font-size:13px;line-height:1.6;color:var(--muted);">' +
+          '<p style="margin-top:0;">• <strong style="color:var(--text);">Valid License:</strong> A valid Maldivian or international motorcycle driving license is required.</p>' +
+          '<p>• <strong style="color:var(--text);">Bike Care &amp; Fuel:</strong> Return the scooter clean, undamaged, and on time. Late returns may incur hourly fees.</p>' +
+          '<p style="margin-bottom:0;">• <strong style="color:var(--text);">Handover:</strong> Active rentals remain open until bike handover is confirmed by MaaSeY RenTals.</p>' +
+        '</div>';
+    } else if (kind === "about") {
+      t.textContent = "About MaaSeY RenTals";
+      b.innerHTML =
+        '<div style="font-size:13px;line-height:1.6;">' +
+          '<strong style="color:var(--gold);font-size:15px;">MaaSeY RenTals</strong><br/>' +
+          '<span style="color:var(--muted);">Malé &amp; Hulhumalé Scooter Rentals</span><br/><br/>' +
+          '<div>📞 Phone: <strong>+960 738-0308</strong></div>' +
+          '<div>📍 Service Areas: <strong>Malé City, Hulhumalé Phase 1 &amp; Phase 2</strong></div>' +
+        '</div>';
+    }
+    document.getElementById("profileInfoModal").classList.add("open");
+  }
+
+
+  function renderProfileBadgesGrid() {
+    var grid = document.getElementById("profBadgesGrid");
+    if (!grid || typeof computeCustBadges !== "function") return;
+    grid.innerHTML = computeCustBadges().map(function(bd) {
+      return '<div class="prof-badge-tile ' + (bd.unlocked ? 'earned' : '') + '">' +
+        '<span style="font-size:17px;flex-shrink:0;">' + bd.ico + '</span>' +
+        '<div style="min-width:0;"><div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + bd.name + '</div>' +
+        '<div style="font-size:10.5px;color:' + (bd.unlocked ? '#22c55e' : 'var(--muted)') + ';">' + (bd.unlocked ? 'Unlocked' : (bd.cur + ' / ' + bd.target)) + '</div></div>' +
+      '</div>';
+    }).join("");
+  }
+  setTimeout(renderProfileBadgesGrid, 350);
+
+  try {
+    if (localStorage.getItem("maasey_cust_theme") === "light") {
+      setCustAppearance("light");
+    } else {
+      setCustAppearance("dark");
+    }
+  } catch (e) {}
+</script>
 </body>
 </html>
